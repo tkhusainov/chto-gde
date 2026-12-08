@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Question } from "../types";
 import { Wheel } from "./Wheel";
 import { SelectedQuestion } from "./SelectedQuestion";
@@ -15,9 +15,7 @@ type Props = {
 
 export const Game: React.FC<Props> = ({questions, onWin, onLose, onPause}) => {
 
-    const pointsToResult = useMemo(() => {
-        return Math.ceil(questions.length / 2)
-    }, [questions]);
+    const pointsToResult = Math.ceil(questions.length / 2);
 
     const [answeredIndexes, setAnsweredIndexes] = useState<number[]>([]);
     const [failedIndexes, setFailedIndexes] = useState<number[]>([]);
@@ -99,9 +97,7 @@ export const Game: React.FC<Props> = ({questions, onWin, onLose, onPause}) => {
             }
 
             <div className="buttons-in-game">
-                {/* <button className="answer-btn" onClick={runGenerator}>{'Вращайте барабан'}</button> */}
                 <button className="answer-btn" onClick={onPause}>{'Пауза'}</button>
-                {/* <button className="answer-btn" onClick={() => setSelectedIndex(-1)}>{'Отменить'}</button> */}
             </div>
         </div>
     )

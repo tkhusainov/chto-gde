@@ -5,6 +5,7 @@ import { Game, GameDocument } from '../games';
 import { Question, QuestionDocument } from '../questions';
 import { User, UserDocument } from '../users/schemas/user.schema';
 import { ADMIN_EMAIL } from '../config/constants';
+import { rand4 } from '../common/rand4';
 import { games as gamesData } from './data/games.seed';
 import { questions as questions0 } from './data/questions-0.seed';
 import { questions as questions1 } from './data/questions-1.seed';
@@ -36,7 +37,6 @@ export class SeedService implements OnModuleInit {
     const admin = await this.userModel.findOne({ email: ADMIN_EMAIL }).exec();
     const userId = admin?._id;
 
-    const rand4 = () => String(Math.floor(Math.random() * 10000)).padStart(4, '0');
     const createdGames = await this.gameModel.insertMany(
       gamesData.map((g) => ({
         ...g,

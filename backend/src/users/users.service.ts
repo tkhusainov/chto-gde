@@ -6,6 +6,10 @@ import { User, UserDocument, UserRole } from './schemas/user.schema';
 import { GamesService } from '../games/games.service';
 import { ADMIN_EMAIL, ADMIN_NAME, ADMIN_PASSWORD, MAX_USERS } from '../config/constants';
 
+export function toUserDto(user: UserDocument) {
+  return { id: user._id, name: user.name, email: user.email, role: user.role };
+}
+
 @Injectable()
 export class UsersService implements OnModuleInit {
   private readonly logger = new Logger(UsersService.name);
@@ -34,12 +38,12 @@ export class UsersService implements OnModuleInit {
     const hash = await bcrypt.hash(password, 12);
     const user = new this.userModel({ name, email, password: hash, role: role || UserRole.Editor });
     const saved = await user.save();
-    return { id: saved._id, name: saved.name, email: saved.email, role: saved.role };
+    return toUserDto(saved);
   }
 
   async findAll() {
     const users = await this.userModel.find().select('-password').exec();
-    return users.map(u => ({ id: u._id, name: u.name, email: u.email, role: u.role }));
+    return users.map(toUserDto);
   }
 
   async update(id: string, data: { name?: string; email?: string; role?: UserRole }) {
@@ -48,7 +52,7 @@ export class UsersService implements OnModuleInit {
       .select('-password')
       .exec();
     if (!user) throw new NotFoundException('User not found');
-    return { id: user._id, name: user.name, email: user.email, role: user.role };
+    return toUserDto(user);
   }
 
   async remove(id: string) {
@@ -56,10 +60,6 @@ export class UsersService implements OnModuleInit {
     if (!user) throw new NotFoundException('User not found');
     await this.gamesService.removeByUserId(id);
     return { success: true };
-  }
-
-  async findByEmail(email: string): Promise<UserDocument | null> {
-    return this.userModel.findOne({ email }).exec();
   }
 
   async findByEmailWithPassword(email: string): Promise<UserDocument | null> {

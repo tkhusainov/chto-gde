@@ -38,10 +38,6 @@ export function GamesPage() {
     setEditName(game.name);
   }
 
-  function cancelEdit() {
-    setEditingId(null);
-  }
-
   async function saveEdit(id: string) {
     setSaving(true);
     try {
@@ -56,7 +52,7 @@ export function GamesPage() {
   }
 
   async function deleteGame(id: string) {
-    if (!window.confirm('Удалить игру?')) return;
+    if (!window.confirm('Удалить игру?')) {return;}
     setDeletingId(id);
     try {
       await apiDeleteGame(token, id);
@@ -69,7 +65,7 @@ export function GamesPage() {
   }
 
   async function createGame() {
-    if (!newName.trim()) return;
+    if (!newName.trim()) {return;}
     setCreating(true);
     try {
       const created = await apiCreateGame(token, newName.trim());
@@ -125,21 +121,23 @@ export function GamesPage() {
               const canEdit = currentUser?.role === UserRole.Admin || game.userId === currentUser?.id;
               return (
               <tr key={game.id}>
-                {editingId === game.id ? (
-                  <>
-                    <td>
-                      <input
-                        className="users-input"
-                        value={editName}
-                        onChange={e => setEditName(e.target.value)}
-                      />
-                    </td>
-                    <td>{game.userId ? usersMap[game.userId] ?? '—' : '—'}</td>
-                    <td>{game.code}</td>
-                    <td>{game.pin}</td>
-                    <td>{game.playCount ?? 0}</td>
-                    <td>{game.lastPlayedAt ? new Date(game.lastPlayedAt).toLocaleDateString('ru-RU') : '—'}</td>
-                    <td className="users-actions">
+                <td>
+                  {editingId === game.id ? (
+                    <input
+                      className="users-input"
+                      value={editName}
+                      onChange={e => setEditName(e.target.value)}
+                    />
+                  ) : game.name}
+                </td>
+                <td>{game.userId ? usersMap[game.userId] ?? '—' : '—'}</td>
+                <td>{game.code}</td>
+                <td>{game.pin}</td>
+                <td>{game.playCount ?? 0}</td>
+                <td>{game.lastPlayedAt ? new Date(game.lastPlayedAt).toLocaleDateString('ru-RU') : '—'}</td>
+                <td className="users-actions">
+                  {editingId === game.id ? (
+                    <>
                       <button
                         className="users-btn users-btn-save"
                         onClick={() => saveEdit(game.id)}
@@ -147,20 +145,12 @@ export function GamesPage() {
                       >
                         Сохранить
                       </button>
-                      <button className="users-btn users-btn-cancel" onClick={cancelEdit}>
+                      <button className="users-btn users-btn-cancel" onClick={() => setEditingId(null)}>
                         Отмена
                       </button>
-                    </td>
-                  </>
-                ) : (
-                  <>
-                    <td>{game.name}</td>
-                    <td>{game.userId ? usersMap[game.userId] ?? '—' : '—'}</td>
-                    <td>{game.code}</td>
-                    <td>{game.pin}</td>
-                    <td>{game.playCount ?? 0}</td>
-                    <td>{game.lastPlayedAt ? new Date(game.lastPlayedAt).toLocaleDateString('ru-RU') : '—'}</td>
-                    <td className="users-actions">
+                    </>
+                  ) : (
+                    <>
                       <button
                         className="users-btn users-btn-launch"
                         onClick={() => navigate(`/games/${game.id}`)}
@@ -190,9 +180,9 @@ export function GamesPage() {
                           </button>
                         </>
                       )}
-                    </td>
-                  </>
-                )}
+                    </>
+                  )}
+                </td>
               </tr>
               );
             })}

@@ -1,17 +1,11 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 import { AuthUser } from '../types';
-import { UserRole } from '../enums';
+import { UserRole, ROLE_LABELS } from '../enums';
 
 interface Props {
   user: AuthUser;
   onLogout: () => void;
 }
-
-const ROLE_LABELS: Record<string, string> = {
-  admin: 'Администратор',
-  editor: 'Редактор',
-  viewer: 'Зритель',
-};
 
 export function NavBar({ user, onLogout }: Props) {
   const navigate = useNavigate();

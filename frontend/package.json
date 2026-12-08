@@ -33,7 +33,10 @@
     "extends": [
       "react-app",
       "react-app/jest"
-    ]
+    ],
+    "rules": {
+      "curly": ["warn", "all"]
+    }
   },
   "browserslist": {
     "production": [

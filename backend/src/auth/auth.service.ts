@@ -2,6 +2,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { UsersService } from '../users';
+import { toUserDto } from '../users/users.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 
@@ -29,7 +30,7 @@ export class AuthService {
     const access_token = this.jwtService.sign(payload);
     return {
       access_token,
-      user: { id: user._id, name: user.name, email: user.email, role: user.role },
+      user: toUserDto(user),
     };
   }
 }

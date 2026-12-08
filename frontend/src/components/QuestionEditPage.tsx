@@ -1,26 +1,71 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { loadSession } from '../api/auth';
-import { apiGetQuestions, apiUpdateQuestion } from '../api/questions';
-import { QuestionType, AnswerType } from '../enums';
+import { getToken } from '../api/auth';
+import { apiGetQuestions, apiCreateQuestion, apiUpdateQuestion } from '../api/questions';
+import { QuestionType, AnswerType, QUESTION_TYPE_LABELS, ANSWER_TYPE_LABELS } from '../enums';
 import { SelectedQuestion } from './SelectedQuestion';
 
 const IMAGE_MAX_BYTES = 5 * 1024 * 1024; // 5 MB
 const VIDEO_MAX_BYTES = 7 * 1024 * 1024; // 7 MB
 
-const ANSWER_TYPE_LABELS: Record<string, string> = {
-  text: 'Текст',
-  image: 'Изображение',
-  video: 'Видео',
+const BLITZ_SUB_TYPES = [QuestionType.Text, QuestionType.Image, QuestionType.Video];
+
+function readMedia(
+  e: React.ChangeEvent<HTMLInputElement>,
+  maxBytes: number,
+  tooLargeMessage: string,
+  onLoad: (dataUrl: string) => void,
+  onError: (message: string) => void,
+) {
+  const file = e.target.files?.[0];
+  if (!file) {return;}
+  if (file.size > maxBytes) { onError(tooLargeMessage); e.target.value = ''; return; }
+  const reader = new FileReader();
+  reader.onload = () => onLoad(reader.result as string);
+  reader.readAsDataURL(file);
+}
+
+type MediaFieldProps = {
+  kind: 'image' | 'video';
+  label: string;
+  value: string;
+  tooLargeMessage: string;
+  onChange: (dataUrl: string) => void;
+  onError: (message: string) => void;
+  // Blitz sub-question fields use a more compact layout
+  nested?: boolean;
 };
 
-const QUESTION_TYPE_LABELS: Record<string, string> = {
-  text: 'Текст',
-  image: 'Изображение',
-  video: 'Видео',
-  'black-box': 'Чёрный ящик',
-  blitz: 'Блиц',
-};
+function MediaField({ kind, label, value, tooLargeMessage, onChange, onError, nested = false }: MediaFieldProps) {
+  const maxHeight = nested ? 160 : 200;
+  return (
+    <div className={nested ? 'auth-field' : 'auth-field question-form-full'} style={nested ? { marginTop: 8 } : undefined}>
+      <label>{label}</label>
+      <input
+        type="file"
+        accept={`${kind}/*`}
+        className="users-input"
+        onChange={e => readMedia(e, kind === 'image' ? IMAGE_MAX_BYTES : VIDEO_MAX_BYTES, tooLargeMessage, onChange, onError)}
+      />
+      {value && (
+        <div style={{ marginTop: 8, display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+          {kind === 'image'
+            ? <img src={value} alt={nested ? '' : label} style={{ maxWidth: '100%', maxHeight, objectFit: 'contain', borderRadius: 4 }} />
+            : <video src={value} controls style={{ maxWidth: '100%', maxHeight, borderRadius: 4 }} />}
+          <button type="button" className="users-btn users-btn-cancel" onClick={() => onChange('')}>Удалить</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+type AnswerFields = Pick<BlitzSubForm, 'answerType' | 'answerDescription' | 'answerImage' | 'answerVideo'>;
+
+function toAnswer(s: AnswerFields) {
+  return (s.answerDescription || s.answerImage || s.answerVideo)
+    ? { type: s.answerType, description: s.answerDescription || undefined, image: s.answerImage || undefined, video: s.answerVideo || undefined }
+    : undefined;
+}
 
 type BlitzSubForm = {
   type: QuestionType;
@@ -68,7 +113,8 @@ type FormState = {
 export function QuestionEditPage() {
   const { id: gameId, questionId } = useParams<{ id: string; questionId: string }>();
   const navigate = useNavigate();
-  const token = loadSession()?.token ?? '';
+  const token = getToken();
+  const isNew = !questionId;
 
   const [rowNumber, setRowNumber] = useState<number | null>(null);
   const [form, setForm] = useState<FormState>({
@@ -98,33 +144,35 @@ export function QuestionEditPage() {
     description: form.description || undefined,
     image: form.image || undefined,
     video: form.video || undefined,
-    answer: (form.answerDescription || form.answerImage || form.answerVideo)
-      ? { type: form.answerType, description: form.answerDescription || undefined, image: form.answerImage || undefined, video: form.answerVideo || undefined }
-      : undefined,
+    answer: toAnswer(form),
     author: form.authorName
       ? { name: form.authorName, photo: form.authorPhoto }
       : undefined,
   }), [questionId, rowNumber, form]);
 
   useEffect(() => {
-    if (!gameId || !questionId) return;
+    if (!gameId) {return;}
     apiGetQuestions(token, gameId)
       .then(questions => {
+        if (!questionId) { setRowNumber(questions.length + 1); return; }
         const idx = questions.findIndex(q => q.id === questionId);
         if (idx === -1) { setError('Вопрос не найден'); return; }
         const q = questions[idx];
         setRowNumber(idx + 1);
         const loadedSubs = q.subQuestions ?? [];
-        const subQuestions: [BlitzSubForm, BlitzSubForm, BlitzSubForm] = [0, 1, 2].map(i => ({
-          type: (loadedSubs[i]?.type as QuestionType) ?? QuestionType.Text,
-          description: loadedSubs[i]?.description ?? '',
-          image: loadedSubs[i]?.image ?? '',
-          video: loadedSubs[i]?.video ?? '',
-          answerType: loadedSubs[i]?.answer?.type ?? AnswerType.Text,
-          answerDescription: loadedSubs[i]?.answer?.description ?? '',
-          answerImage: loadedSubs[i]?.answer?.image ?? '',
-          answerVideo: loadedSubs[i]?.answer?.video ?? '',
-        })) as [BlitzSubForm, BlitzSubForm, BlitzSubForm];
+        const subQuestions = [0, 1, 2].map(i => {
+          const sub = loadedSubs[i];
+          return {
+            type: (sub?.type as QuestionType) ?? QuestionType.Text,
+            description: sub?.description ?? '',
+            image: sub?.image ?? '',
+            video: sub?.video ?? '',
+            answerType: sub?.answer?.type ?? AnswerType.Text,
+            answerDescription: sub?.answer?.description ?? '',
+            answerImage: sub?.answer?.image ?? '',
+            answerVideo: sub?.answer?.video ?? '',
+          };
+        }) as [BlitzSubForm, BlitzSubForm, BlitzSubForm];
         setForm({
           type: q.type,
           header: q.header ?? '',
@@ -156,35 +204,36 @@ export function QuestionEditPage() {
   }
 
   async function handleSave() {
-    if (!questionId) return;
+    if (!gameId) {return;}
     setSaving(true);
     try {
       const author = form.authorName
         ? { name: form.authorName, photo: form.authorPhoto || undefined }
         : undefined;
       const isBlitz = form.type === QuestionType.Blitz;
-      await apiUpdateQuestion(token, questionId, {
+      const data = {
         type: form.type,
         header: form.header || undefined,
         description: form.description || undefined,
         image: !isBlitz && form.image ? form.image : undefined,
         video: !isBlitz && form.video ? form.video : undefined,
-        answer: !isBlitz && (form.answerDescription || form.answerImage || form.answerVideo)
-          ? { type: form.answerType, description: form.answerDescription || undefined, image: form.answerImage || undefined, video: form.answerVideo || undefined }
-          : undefined,
+        answer: !isBlitz ? toAnswer(form) : undefined,
         subQuestions: isBlitz
           ? form.subQuestions.map(sq => ({
               type: sq.type,
               description: sq.description || undefined,
               image: sq.type === QuestionType.Image && sq.image ? sq.image : undefined,
               video: sq.type === QuestionType.Video && sq.video ? sq.video : undefined,
-              answer: sq.answerDescription || sq.answerImage || sq.answerVideo
-                ? { type: sq.answerType, description: sq.answerDescription || undefined, image: sq.answerImage || undefined, video: sq.answerVideo || undefined }
-                : undefined,
+              answer: toAnswer(sq),
             }))
           : undefined,
         author,
-      });
+      };
+      if (questionId) {
+        await apiUpdateQuestion(token, questionId, data);
+      } else {
+        await apiCreateQuestion(token, gameId, data);
+      }
       navigate(`/games/${gameId}/questions`);
     } catch (e: any) {
       setError(e.message);
@@ -200,7 +249,7 @@ export function QuestionEditPage() {
   return (
     <div className="page-content">
       <div className="questions-header">
-        <h2 className="page-title">Редактирование вопроса #{rowNumber}</h2>
+        <h2 className="page-title">{isNew ? 'Новый вопрос' : 'Редактирование вопроса'} #{rowNumber}</h2>
         <div style={{ display: 'flex', gap: 8 }}>
           <button className="users-btn users-btn-save" onClick={() => setPreviewOpen(true)}>
             Предпросмотр
@@ -245,14 +294,7 @@ export function QuestionEditPage() {
                   type="file"
                   accept="image/*"
                   className="users-input"
-                  onChange={e => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    if (file.size > IMAGE_MAX_BYTES) { setError('Фото автора не должно превышать 5 МБ'); e.target.value = ''; return; }
-                    const reader = new FileReader();
-                    reader.onload = () => setField('authorPhoto', reader.result as string);
-                    reader.readAsDataURL(file);
-                  }}
+                  onChange={e => readMedia(e, IMAGE_MAX_BYTES, 'Фото автора не должно превышать 5 МБ', v => setField('authorPhoto', v), setError)}
                 />
               </div>
             </div>
@@ -269,54 +311,14 @@ export function QuestionEditPage() {
             <label>Заголовок</label>
             <input className="users-input" value={form.header} onChange={e => setField('header', e.target.value)} />
           </div>
-          {form.type === QuestionType.Image && <div className="auth-field question-form-full">
-            <label>Фото вопроса</label>
-            <input
-              type="file"
-              accept="image/*"
-              className="users-input"
-              onChange={e => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                if (file.size > IMAGE_MAX_BYTES) { setError('Фото вопроса не должно превышать 5 МБ'); e.target.value = ''; return; }
-                const reader = new FileReader();
-                reader.onload = () => setField('image', reader.result as string);
-                reader.readAsDataURL(file);
-              }}
-            />
-            {form.image && (
-              <div style={{ marginTop: 8, display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                <img src={form.image} alt="Фото вопроса" style={{ maxWidth: '100%', maxHeight: 200, objectFit: 'contain', borderRadius: 4 }} />
-                <button type="button" className="users-btn users-btn-cancel" onClick={() => setField('image', '')}>
-                  Удалить
-                </button>
-              </div>
-            )}
-          </div>}
-          {form.type === QuestionType.Video && <div className="auth-field question-form-full">
-            <label>Видео вопроса</label>
-            <input
-              type="file"
-              accept="video/*"
-              className="users-input"
-              onChange={e => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                if (file.size > VIDEO_MAX_BYTES) { setError('Видео не должно превышать 7 МБ'); e.target.value = ''; return; }
-                const reader = new FileReader();
-                reader.onload = () => setField('video', reader.result as string);
-                reader.readAsDataURL(file);
-              }}
-            />
-            {form.video && (
-              <div style={{ marginTop: 8, display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                <video src={form.video} controls style={{ maxWidth: '100%', maxHeight: 200, borderRadius: 4 }} />
-                <button type="button" className="users-btn users-btn-cancel" onClick={() => setField('video', '')}>
-                  Удалить
-                </button>
-              </div>
-            )}
-          </div>}
+          {form.type === QuestionType.Image && (
+            <MediaField kind="image" label="Фото вопроса" value={form.image} tooLargeMessage="Фото вопроса не должно превышать 5 МБ"
+              onChange={v => setField('image', v)} onError={setError} />
+          )}
+          {form.type === QuestionType.Video && (
+            <MediaField kind="video" label="Видео вопроса" value={form.video} tooLargeMessage="Видео не должно превышать 7 МБ"
+              onChange={v => setField('video', v)} onError={setError} />
+          )}
           {form.type !== QuestionType.Blitz && (
             <div className="auth-field question-form-full">
               <label>Вопрос</label>
@@ -332,9 +334,9 @@ export function QuestionEditPage() {
                     <div className="auth-field" style={{ flex: 1 }}>
                       <label>Тип подвопроса {i + 1}</label>
                       <select className="users-select" value={sub.type} onChange={e => setSubQuestion(i, 'type', e.target.value)}>
-                        <option value={QuestionType.Text}>Текст</option>
-                        <option value={QuestionType.Image}>Изображение</option>
-                        <option value={QuestionType.Video}>Видео</option>
+                        {BLITZ_SUB_TYPES.map(t => (
+                          <option key={t} value={t}>{QUESTION_TYPE_LABELS[t]}</option>
+                        ))}
                       </select>
                     </div>
                     <div className="auth-field" style={{ flex: 1 }}>
@@ -359,43 +361,12 @@ export function QuestionEditPage() {
                   </div>
 
                   {sub.type === QuestionType.Image && (
-                    <div className="auth-field" style={{ marginTop: 8 }}>
-                      <label>Фото подвопроса {i + 1}</label>
-                      <input type="file" accept="image/*" className="users-input" onChange={e => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        if (file.size > IMAGE_MAX_BYTES) { setError('Фото не должно превышать 5 МБ'); e.target.value = ''; return; }
-                        const reader = new FileReader();
-                        reader.onload = () => setSubQuestion(i, 'image', reader.result as string);
-                        reader.readAsDataURL(file);
-                      }} />
-                      {sub.image && (
-                        <div style={{ marginTop: 8, display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                          <img src={sub.image} alt="" style={{ maxWidth: '100%', maxHeight: 160, objectFit: 'contain', borderRadius: 4 }} />
-                          <button type="button" className="users-btn users-btn-cancel" onClick={() => setSubQuestion(i, 'image', '')}>Удалить</button>
-                        </div>
-                      )}
-                    </div>
+                    <MediaField nested kind="image" label={`Фото подвопроса ${i + 1}`} value={sub.image} tooLargeMessage="Фото не должно превышать 5 МБ"
+                      onChange={v => setSubQuestion(i, 'image', v)} onError={setError} />
                   )}
-
                   {sub.type === QuestionType.Video && (
-                    <div className="auth-field" style={{ marginTop: 8 }}>
-                      <label>Видео подвопроса {i + 1}</label>
-                      <input type="file" accept="video/*" className="users-input" onChange={e => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        if (file.size > VIDEO_MAX_BYTES) { setError('Видео не должно превышать 7 МБ'); e.target.value = ''; return; }
-                        const reader = new FileReader();
-                        reader.onload = () => setSubQuestion(i, 'video', reader.result as string);
-                        reader.readAsDataURL(file);
-                      }} />
-                      {sub.video && (
-                        <div style={{ marginTop: 8, display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                          <video src={sub.video} controls style={{ maxWidth: '100%', maxHeight: 160, borderRadius: 4 }} />
-                          <button type="button" className="users-btn users-btn-cancel" onClick={() => setSubQuestion(i, 'video', '')}>Удалить</button>
-                        </div>
-                      )}
-                    </div>
+                    <MediaField nested kind="video" label={`Видео подвопроса ${i + 1}`} value={sub.video} tooLargeMessage="Видео не должно превышать 7 МБ"
+                      onChange={v => setSubQuestion(i, 'video', v)} onError={setError} />
                   )}
 
                   <div className="auth-field" style={{ marginTop: 8 }}>
@@ -410,43 +381,12 @@ export function QuestionEditPage() {
                   </div>
 
                   {sub.answerType === AnswerType.Image && (
-                    <div className="auth-field" style={{ marginTop: 8 }}>
-                      <label>Фото ответа {i + 1}</label>
-                      <input type="file" accept="image/*" className="users-input" onChange={e => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        if (file.size > IMAGE_MAX_BYTES) { setError('Фото ответа не должно превышать 5 МБ'); e.target.value = ''; return; }
-                        const reader = new FileReader();
-                        reader.onload = () => setSubQuestion(i, 'answerImage', reader.result as string);
-                        reader.readAsDataURL(file);
-                      }} />
-                      {sub.answerImage && (
-                        <div style={{ marginTop: 8, display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                          <img src={sub.answerImage} alt="" style={{ maxWidth: '100%', maxHeight: 160, objectFit: 'contain', borderRadius: 4 }} />
-                          <button type="button" className="users-btn users-btn-cancel" onClick={() => setSubQuestion(i, 'answerImage', '')}>Удалить</button>
-                        </div>
-                      )}
-                    </div>
+                    <MediaField nested kind="image" label={`Фото ответа ${i + 1}`} value={sub.answerImage} tooLargeMessage="Фото ответа не должно превышать 5 МБ"
+                      onChange={v => setSubQuestion(i, 'answerImage', v)} onError={setError} />
                   )}
-
                   {sub.answerType === AnswerType.Video && (
-                    <div className="auth-field" style={{ marginTop: 8 }}>
-                      <label>Видео ответа {i + 1}</label>
-                      <input type="file" accept="video/*" className="users-input" onChange={e => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        if (file.size > VIDEO_MAX_BYTES) { setError('Видео ответа не должно превышать 7 МБ'); e.target.value = ''; return; }
-                        const reader = new FileReader();
-                        reader.onload = () => setSubQuestion(i, 'answerVideo', reader.result as string);
-                        reader.readAsDataURL(file);
-                      }} />
-                      {sub.answerVideo && (
-                        <div style={{ marginTop: 8, display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                          <video src={sub.answerVideo} controls style={{ maxWidth: '100%', maxHeight: 160, borderRadius: 4 }} />
-                          <button type="button" className="users-btn users-btn-cancel" onClick={() => setSubQuestion(i, 'answerVideo', '')}>Удалить</button>
-                        </div>
-                      )}
-                    </div>
+                    <MediaField nested kind="video" label={`Видео ответа ${i + 1}`} value={sub.answerVideo} tooLargeMessage="Видео ответа не должно превышать 7 МБ"
+                      onChange={v => setSubQuestion(i, 'answerVideo', v)} onError={setError} />
                   )}
                 </div>
               ))}
@@ -467,56 +407,12 @@ export function QuestionEditPage() {
               <textarea className="users-input question-textarea" value={form.answerDescription} onChange={e => setField('answerDescription', e.target.value)} rows={3} />
             </div>
             {form.answerType === AnswerType.Image && (
-              <div className="auth-field question-form-full">
-                <label>Фото ответа</label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="users-input"
-                  onChange={e => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    if (file.size > IMAGE_MAX_BYTES) { setError('Фото ответа не должно превышать 5 МБ'); e.target.value = ''; return; }
-                    const reader = new FileReader();
-                    reader.onload = () => setField('answerImage', reader.result as string);
-                    reader.readAsDataURL(file);
-                  }}
-                />
-                {form.answerImage && (
-                  <div style={{ marginTop: 8, display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                    <img src={form.answerImage} alt="Фото ответа" style={{ maxWidth: '100%', maxHeight: 200, objectFit: 'contain', borderRadius: 4 }} />
-                    <button type="button" className="users-btn users-btn-cancel" onClick={() => setField('answerImage', '')}>
-                      Удалить
-                    </button>
-                  </div>
-                )}
-              </div>
+              <MediaField kind="image" label="Фото ответа" value={form.answerImage} tooLargeMessage="Фото ответа не должно превышать 5 МБ"
+                onChange={v => setField('answerImage', v)} onError={setError} />
             )}
             {form.answerType === AnswerType.Video && (
-              <div className="auth-field question-form-full">
-                <label>Видео ответа</label>
-                <input
-                  type="file"
-                  accept="video/*"
-                  className="users-input"
-                  onChange={e => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    if (file.size > VIDEO_MAX_BYTES) { setError('Видео ответа не должно превышать 7 МБ'); e.target.value = ''; return; }
-                    const reader = new FileReader();
-                    reader.onload = () => setField('answerVideo', reader.result as string);
-                    reader.readAsDataURL(file);
-                  }}
-                />
-                {form.answerVideo && (
-                  <div style={{ marginTop: 8, display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                    <video src={form.answerVideo} controls style={{ maxWidth: '100%', maxHeight: 200, borderRadius: 4 }} />
-                    <button type="button" className="users-btn users-btn-cancel" onClick={() => setField('answerVideo', '')}>
-                      Удалить
-                    </button>
-                  </div>
-                )}
-              </div>
+              <MediaField kind="video" label="Видео ответа" value={form.answerVideo} tooLargeMessage="Видео ответа не должно превышать 7 МБ"
+                onChange={v => setField('answerVideo', v)} onError={setError} />
             )}
           </>}
         </div>

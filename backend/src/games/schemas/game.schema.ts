@@ -1,20 +1,10 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
+import { baseSchemaOptions } from '../../common/schema-options';
 
 export type GameDocument = HydratedDocument<Game>;
 
-@Schema({
-  timestamps: true,
-  toJSON: {
-    virtuals: true,
-    transform: (_, ret) => {
-      ret.id = ret._id?.toString();
-      delete ret._id;
-      delete ret.__v;
-      return ret;
-    },
-  },
-})
+@Schema(baseSchemaOptions)
 export class Game {
   @Prop({ required: true, unique: true })
   name: string;

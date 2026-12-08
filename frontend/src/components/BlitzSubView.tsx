@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { SubQuestion } from "../types";
 import Sound from 'react-sound';
 import { Answer } from "./Answer";
+import { timerClassName } from "../utils/timerClassName";
 
 type Props = {
     question: SubQuestion;
@@ -24,7 +25,7 @@ export const BlitzSubView: React.FC<Props> = ({question, index, maxIndex, onAnsw
     }, [myInterval]);
 
     const startTimer = useCallback(() => {
-        if (isRunning) return;
+        if (isRunning) {return;}
         stopTimer();
 
         const _interval = setInterval(() => {
@@ -51,7 +52,7 @@ export const BlitzSubView: React.FC<Props> = ({question, index, maxIndex, onAnsw
                 <h1>{question.header}</h1>
                 <p>{question.description}</p>
 
-                <div className={`flex-center timer-display ${isRunning ? (currentTimer <= 10 ? 'timer-urgent' : 'timer-running') : currentTimer <= 0 ? 'timer-expired' : 'timer-stopped'}`}>
+                <div className={`flex-center timer-display ${timerClassName(isRunning, currentTimer)}`}>
                     {`${currentTimer} сек`}
                 </div>
             </div>

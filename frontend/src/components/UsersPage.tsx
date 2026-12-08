@@ -1,14 +1,8 @@
 import { useEffect, useState } from 'react';
-import { loadSession } from '../api/auth';
-import { UserRole } from '../enums';
+import { getToken } from '../api/auth';
+import { UserRole, ROLE_LABELS } from '../enums';
 import { UserItem } from '../types';
 import { apiGetUsers, apiUpdateUser, apiDeleteUser } from '../api/users';
-
-const ROLE_LABELS: Record<UserRole, string> = {
-  [UserRole.Admin]: 'Администратор',
-  [UserRole.Editor]: 'Редактор',
-  [UserRole.Viewer]: 'Зритель',
-};
 
 const ALL_ROLES = Object.values(UserRole);
 
@@ -27,7 +21,7 @@ export function UsersPage() {
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const token = loadSession()?.token ?? '';
+  const token = getToken();
 
   useEffect(() => {
     apiGetUsers(token)
@@ -59,7 +53,7 @@ export function UsersPage() {
   }
 
   async function deleteUser(id: string) {
-    if (!window.confirm('Удалить пользователя?')) return;
+    if (!window.confirm('Удалить пользователя?')) {return;}
     setDeletingId(id);
     try {
       await apiDeleteUser(token, id);

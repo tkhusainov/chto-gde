@@ -1,29 +1,12 @@
-import { BASE_URL } from './config';
+import { request } from './config';
 import { AuthUser } from '../types';
 
-export type { AuthUser };
-export { UserRole } from '../enums';
-
-export async function apiRegister(name: string, email: string, password: string): Promise<AuthUser> {
-  const res = await fetch(`${BASE_URL}/auth/register`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name, email, password }),
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Ошибка регистрации');
-  return data;
+export function apiRegister(name: string, email: string, password: string): Promise<AuthUser> {
+  return request('/auth/register', { method: 'POST', body: { name, email, password } }, 'Ошибка регистрации');
 }
 
-export async function apiLogin(email: string, password: string): Promise<{ access_token: string; user: AuthUser }> {
-  const res = await fetch(`${BASE_URL}/auth/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Неверный email или пароль');
-  return data;
+export function apiLogin(email: string, password: string): Promise<{ access_token: string; user: AuthUser }> {
+  return request('/auth/login', { method: 'POST', body: { email, password } }, 'Неверный email или пароль');
 }
 
 export function saveSession(token: string, user: AuthUser) {
@@ -34,12 +17,16 @@ export function saveSession(token: string, user: AuthUser) {
 export function loadSession(): { token: string; user: AuthUser } | null {
   const token = localStorage.getItem('auth_token');
   const userStr = localStorage.getItem('auth_user');
-  if (!token || !userStr) return null;
+  if (!token || !userStr) {return null;}
   try {
     return { token, user: JSON.parse(userStr) };
   } catch {
     return null;
   }
+}
+
+export function getToken(): string {
+  return loadSession()?.token ?? '';
 }
 
 export function clearSession() {

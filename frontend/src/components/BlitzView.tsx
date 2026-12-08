@@ -1,5 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
-import React from "react";
+import React, { useCallback, useState } from "react";
 import { Question, SubQuestion } from "../types";
 import { BlitzSubView } from "./BlitzSubView";
 
@@ -11,9 +10,7 @@ type Props = {
 export const BlitzView: React.FC<Props> = ({question, onAnswer}) => {
     const [selectedSubQuestionIndex, setSelectedSubQuestionIndex] = useState(-1);
 
-    const selectedSubQuestion = useMemo<SubQuestion | undefined>(() => {
-        return question.subQuestions?.[selectedSubQuestionIndex];
-    }, [selectedSubQuestionIndex, question.subQuestions]);
+    const selectedSubQuestion: SubQuestion | undefined = question.subQuestions?.[selectedSubQuestionIndex];
 
     const handleAnswer = useCallback((success: boolean) => {
         if (success) {
@@ -26,8 +23,6 @@ export const BlitzView: React.FC<Props> = ({question, onAnswer}) => {
             onAnswer?.(false);
         }
     }, [onAnswer, selectedSubQuestionIndex, question.subQuestions]);
-
-    console.log({question});
 
     return (
         <div>

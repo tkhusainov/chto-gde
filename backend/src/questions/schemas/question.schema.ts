@@ -1,22 +1,12 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
+import { baseSchemaOptions } from '../../common/schema-options';
 import { QuestionType } from '../enums/question-type.enum';
 import { AnswerType } from '../enums/answer-type.enum';
 
 export type QuestionDocument = HydratedDocument<Question>;
 
-@Schema({
-  timestamps: true,
-  toJSON: {
-    virtuals: true,
-    transform: (_, ret) => {
-      ret.id = ret._id?.toString();
-      delete ret._id;
-      delete ret.__v;
-      return ret;
-    },
-  },
-})
+@Schema(baseSchemaOptions)
 export class Question {
   @Prop({ required: true, enum: QuestionType })
   type: QuestionType;

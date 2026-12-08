@@ -1,69 +1,31 @@
 import { GameItem } from '../types';
 
-import { BASE_URL } from './config';
+import { BASE_URL, request, requestNoContent } from './config';
 
-export async function apiGetGame(token: string, id: string): Promise<GameItem> {
-  const res = await fetch(`${BASE_URL}/games/${id}`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Ошибка загрузки игры');
-  return data;
+export function apiGetGame(token: string, id: string): Promise<GameItem> {
+  return request(`/games/${id}`, { token }, 'Ошибка загрузки игры');
 }
 
-export async function apiGetGames(token: string): Promise<GameItem[]> {
-  const res = await fetch(`${BASE_URL}/games`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Ошибка загрузки игр');
-  return data;
+export function apiGetGames(token: string): Promise<GameItem[]> {
+  return request('/games', { token }, 'Ошибка загрузки игр');
 }
 
-export async function apiCreateGame(token: string, name: string): Promise<GameItem> {
-  const res = await fetch(`${BASE_URL}/games`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ name }),
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Ошибка создания игры');
-  return data;
+export function apiCreateGame(token: string, name: string): Promise<GameItem> {
+  return request('/games', { method: 'POST', token, body: { name } }, 'Ошибка создания игры');
 }
 
-export async function apiUpdateGame(token: string, id: string, name: string): Promise<GameItem> {
-  const res = await fetch(`${BASE_URL}/games/${id}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ name }),
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Ошибка обновления игры');
-  return data;
+export function apiUpdateGame(token: string, id: string, name: string): Promise<GameItem> {
+  return request(`/games/${id}`, { method: 'PATCH', token, body: { name } }, 'Ошибка обновления игры');
 }
 
-export async function apiJoinGame(code: string, pin: string): Promise<{ id: string; name: string; code: string }> {
-  const res = await fetch(`${BASE_URL}/games/join`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ code, pin }),
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Ошибка входа в игру');
-  return data;
+export function apiJoinGame(code: string, pin: string): Promise<{ id: string; name: string; code: string }> {
+  return request('/games/join', { method: 'POST', body: { code, pin } }, 'Ошибка входа в игру');
 }
 
 export async function apiFinishGame(id: string): Promise<void> {
   await fetch(`${BASE_URL}/games/${id}/finish`, { method: 'POST' });
 }
 
-export async function apiDeleteGame(token: string, id: string): Promise<void> {
-  const res = await fetch(`${BASE_URL}/games/${id}`, {
-    method: 'DELETE',
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!res.ok) {
-    const data = await res.json();
-    throw new Error(data.message || 'Ошибка удаления игры');
-  }
+export function apiDeleteGame(token: string, id: string): Promise<void> {
+  return requestNoContent(`/games/${id}`, { method: 'DELETE', token }, 'Ошибка удаления игры');
 }

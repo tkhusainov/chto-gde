@@ -82,6 +82,7 @@ function App() {
           <Route path="/games" element={<GamesPage />} />
           <Route path="/games/:id" element={<GameView />} />
           <Route path="/games/:id/questions" element={<QuestionsPage />} />
+          <Route path="/games/:id/questions/new" element={<QuestionEditPage />} />
           <Route path="/games/:id/questions/:questionId" element={<QuestionEditPage />} />
           <Route path="*" element={<Navigate to="/games" replace />} />
         </Routes>
