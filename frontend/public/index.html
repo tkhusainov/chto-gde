@@ -49,7 +49,8 @@
 
   <script>
     window._decorationsEnabled = '%REACT_APP_DECORATIONS%' !== 'false';
-    window._decorationsActive = false;
+    window._snowActive = false;
+    window._garlandActive = false;
     window._garlandInterval = null;
 
     function _garlandStep(numElem, elem) {
@@ -72,19 +73,28 @@
       }
     }
 
-    window.startDecorations = function() {
-      if (!window._decorationsEnabled || window._decorationsActive) {
-        return;
-      }
-      window._decorationsActive = true;
-
+    function _startGarland() {
       document.getElementById('garland').style.display = '';
       document.querySelector('.garland_image').style.display = '';
-
       const numElem = document.getElementById('nums_1');
       const elem = document.getElementById('garland');
       window._garlandInterval = setInterval(function(){ _garlandStep(numElem, elem); }, 600);
+    }
 
+    function _stopGarland() {
+      document.getElementById('garland').style.display = 'none';
+      document.querySelector('.garland_image').style.display = 'none';
+      clearInterval(window._garlandInterval);
+      window._garlandInterval = null;
+    }
+
+    // Same rule snowstorm applies to its autostart (excludeMobile)
+    var _snowExcluded = /mobile|opera m(ob|in)/i.test(navigator.userAgent);
+
+    function _startSnow() {
+      if (_snowExcluded) {
+        return;
+      }
       if (!window._snowLoaded) {
         window._snowLoaded = true;
         var _snow = document.createElement('script');
@@ -93,26 +103,20 @@
           snowStorm.snowColor = "#fff";
           snowStorm.flakesMaxActive = 50;
           snowStorm.followMouse = false;
-          snowStorm.snowCharacter = "\u2022";
+          snowStorm.snowCharacter = "•";
           // Snowstorm only autostarts on window "load", which has already fired when the page
           // is reached through client-side navigation, so start it explicitly. Its own
           // autostart becomes a no-op once it has been started.
-          if (_snowExcluded) {
-            return;
-          }
           snowStorm.start();
-          if (!window._decorationsActive) {
+          if (!window._snowActive) {
             snowStorm.stop();
           }
         };
         document.body.appendChild(_snow);
-      } else if (window.snowStorm && !_snowExcluded) {
+      } else if (window.snowStorm) {
         _resumeSnow();
       }
-    };
-
-    // Same rule snowstorm applies to its autostart (excludeMobile)
-    var _snowExcluded = /mobile|opera m(ob|in)/i.test(navigator.userAgent);
+    }
 
     // snowStorm.start() does nothing after stop() (stop freezes it), so undo stop() by hand
     function _resumeSnow() {
@@ -128,18 +132,31 @@
       }
     }
 
-    window.stopDecorations = function() {
-      if (!window._decorationsActive) {
-        return;
-      }
-      window._decorationsActive = false;
-
-      document.getElementById('garland').style.display = 'none';
-      document.querySelector('.garland_image').style.display = 'none';
-
-      clearInterval(window._garlandInterval);
+    function _stopSnow() {
       if (window.snowStorm) {
         snowStorm.stop();
+      }
+    }
+
+    // Called by the app on every route change; each decoration is switched only when its state changes
+    window.setDecorations = function(options) {
+      var snow = window._decorationsEnabled && !!options.snow;
+      var garland = window._decorationsEnabled && !!options.garland;
+      if (snow !== window._snowActive) {
+        window._snowActive = snow;
+        if (snow) {
+          _startSnow();
+        } else {
+          _stopSnow();
+        }
+      }
+      if (garland !== window._garlandActive) {
+        window._garlandActive = garland;
+        if (garland) {
+          _startGarland();
+        } else {
+          _stopGarland();
+        }
       }
     };
   </script>

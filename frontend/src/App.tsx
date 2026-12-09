@@ -25,13 +25,12 @@ function App() {
 
   const isPlayRoute = location.pathname === '/play' || location.pathname.startsWith('/play/');
 
+  // Snow on the landing page and the player pages, the garland only on the player pages
+  const isLanding = location.pathname === '/';
+
   useEffect(() => {
-    if (isPlayRoute) {
-      (window as any).startDecorations?.();
-    } else {
-      (window as any).stopDecorations?.();
-    }
-  }, [isPlayRoute]);
+    (window as any).setDecorations?.({ snow: isPlayRoute || isLanding, garland: isPlayRoute });
+  }, [isPlayRoute, isLanding]);
 
   function handleLogin(loggedUser: AuthUser) {
     setUser(loggedUser);
