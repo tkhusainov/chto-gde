@@ -18,14 +18,32 @@ export class GamesController {
 
   @Get()
   @UseGuards(JwtAuthGuard)
-  findAll() {
-    return this.gamesService.findAll();
+  findAll(@Request() req: any) {
+    return this.gamesService.findAll(req.user._id.toString(), req.user.role);
+  }
+
+  @Post('import')
+  @UseGuards(JwtAuthGuard)
+  import(@Body() data: any, @Request() req: any) {
+    return this.gamesService.importGame(data, req.user._id.toString());
+  }
+
+  @Post(':id/import-questions')
+  @UseGuards(JwtAuthGuard)
+  importQuestions(@Param('id') id: string, @Body() data: any, @Request() req: any) {
+    return this.gamesService.importQuestions(id, data, req.user._id.toString(), req.user.role);
+  }
+
+  @Get(':id/export')
+  @UseGuards(JwtAuthGuard)
+  export(@Param('id') id: string, @Request() req: any) {
+    return this.gamesService.exportGame(id, req.user._id.toString(), req.user.role);
   }
 
   @Get(':id')
   @UseGuards(JwtAuthGuard)
-  findOne(@Param('id') id: string) {
-    return this.gamesService.findById(id);
+  findOne(@Param('id') id: string, @Request() req: any) {
+    return this.gamesService.findAccessible(id, req.user._id.toString(), req.user.role);
   }
 
   @Post()

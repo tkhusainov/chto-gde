@@ -1,18 +1,15 @@
-import { IsString, MinLength, IsOptional, IsEnum, IsEmail } from 'class-validator';
-import { UserRole } from '../../users/schemas/user.schema';
+import { IsString, MinLength, IsEmail, IsNotEmpty } from 'class-validator';
 
+// No role here: everyone who signs up is an editor, roles are granted by an admin
 export class RegisterDto {
-  @IsString()
+  @IsString({ message: 'Укажите имя' })
+  @IsNotEmpty({ message: 'Укажите имя' })
   name: string;
 
-  @IsEmail()
+  @IsEmail({}, { message: 'Некорректный email' })
   email: string;
 
-  @IsString()
-  @MinLength(6)
+  @IsString({ message: 'Укажите пароль' })
+  @MinLength(6, { message: 'Пароль должен быть не короче 6 символов' })
   password: string;
-
-  @IsOptional()
-  @IsEnum(UserRole)
-  role?: UserRole;
 }

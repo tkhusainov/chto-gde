@@ -19,5 +19,4 @@ export const ANSWER_TYPE_LABELS: Record<string, string> = {
 export const ROLE_LABELS: Record<string, string> = {
   [UserRole.Admin]: 'Администратор',
   [UserRole.Editor]: 'Редактор',
-  [UserRole.Viewer]: 'Зритель',
 };

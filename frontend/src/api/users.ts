@@ -14,6 +14,10 @@ export function apiUpdateUser(
   return request(`/users/${id}`, { method: 'PATCH', token, body: data }, 'Ошибка обновления');
 }
 
+export function apiResetPassword(token: string, id: string): Promise<{ password: string }> {
+  return request(`/users/${id}/reset-password`, { method: 'POST', token }, 'Ошибка сброса пароля');
+}
+
 export function apiDeleteUser(token: string, id: string): Promise<void> {
   return requestNoContent(`/users/${id}`, { method: 'DELETE', token }, 'Ошибка удаления');
 }

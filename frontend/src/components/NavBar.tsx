@@ -39,6 +39,12 @@ export function NavBar({ user, onLogout }: Props) {
       </div>
 
       <div className="sidebar-footer">
+        <button
+          className={`sidebar-item${location.pathname === '/password' ? ' active' : ''}`}
+          onClick={() => navigate('/password')}
+        >
+          Сменить пароль
+        </button>
         <button className="logout-btn sidebar-logout" onClick={onLogout}>Выйти</button>
       </div>
     </nav>

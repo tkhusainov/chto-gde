@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { ChangeEvent, useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getToken } from '../api/auth';
-import { apiGetQuestions, apiDeleteQuestion } from '../api/questions';
-import { apiGetGame } from '../api/games';
+import { apiGetQuestions, apiDeleteQuestion, apiReorderQuestions } from '../api/questions';
+import { apiGetGame, apiImportQuestions, readGameFile } from '../api/games';
 import { Question } from '../types';
 import { QUESTION_TYPE_LABELS } from '../enums';
 
@@ -17,6 +17,9 @@ export function QuestionsPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [reordering, setReordering] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const importInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!gameId) {return;}
@@ -39,6 +42,41 @@ export function QuestionsPage() {
     }
   }
 
+  async function move(index: number, delta: -1 | 1) {
+    if (!gameId) {return;}
+    const target = index + delta;
+    if (target < 0 || target >= questions.length) {return;}
+    const previous = questions;
+    const next = [...questions];
+    [next[index], next[target]] = [next[target], next[index]];
+    setQuestions(next);
+    setReordering(true);
+    try {
+      setQuestions(await apiReorderQuestions(token, gameId, next.map(q => q.id)));
+    } catch (e: any) {
+      setQuestions(previous);
+      setError(e.message);
+    } finally {
+      setReordering(false);
+    }
+  }
+
+  async function importQuestions(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !gameId) {return;}
+    setImporting(true);
+    setError(null);
+    try {
+      await apiImportQuestions(token, gameId, await readGameFile(file));
+      setQuestions(await apiGetQuestions(token, gameId));
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setImporting(false);
+    }
+  }
+
   return (
     <div className="page-content">
       <div className="questions-header">
@@ -54,6 +92,21 @@ export function QuestionsPage() {
       >
         + Добавить вопрос
       </button>
+      <button
+        className="users-btn users-btn-edit questions-add-btn questions-import-btn"
+        onClick={() => importInputRef.current?.click()}
+        disabled={importing}
+        title="Добавить вопросы из файла экспорта игры"
+      >
+        {importing ? 'Импорт...' : 'Импорт вопросов'}
+      </button>
+      <input
+        ref={importInputRef}
+        type="file"
+        accept=".json,application/json"
+        style={{ display: 'none' }}
+        onChange={importQuestions}
+      />
 
       {loading ? (
         <p className="page-placeholder">Загрузка...</p>
@@ -62,6 +115,7 @@ export function QuestionsPage() {
           <thead>
             <tr>
               <th>№</th>
+              <th>Порядок</th>
               <th>Тип</th>
               <th>Автор</th>
               <th>Заголовок</th>
@@ -73,6 +127,24 @@ export function QuestionsPage() {
             {questions.map((q, idx) => (
               <tr key={q.id}>
                 <td>{idx + 1}</td>
+                <td className="users-actions">
+                  <button
+                    className="users-btn users-btn-edit"
+                    onClick={() => move(idx, -1)}
+                    disabled={reordering || idx === 0}
+                    title="Выше"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    className="users-btn users-btn-edit"
+                    onClick={() => move(idx, 1)}
+                    disabled={reordering || idx === questions.length - 1}
+                    title="Ниже"
+                  >
+                    ↓
+                  </button>
+                </td>
                 <td>{QUESTION_TYPE_LABELS[q.type] ?? q.type}</td>
                 <td className="question-cell-truncate">{q.author?.name ?? '—'}</td>
                 <td>{q.header ?? '—'}</td>
@@ -96,7 +168,7 @@ export function QuestionsPage() {
             ))}
             {questions.length === 0 && (
               <tr>
-                <td colSpan={6} style={{ textAlign: 'center', color: 'rgba(255,255,255,0.4)' }}>
+                <td colSpan={7} style={{ textAlign: 'center', color: 'rgba(255,255,255,0.4)' }}>
                   Вопросы не найдены
                 </td>
               </tr>

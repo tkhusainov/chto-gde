@@ -17,20 +17,26 @@ function send(path: string, { method, token, body }: RequestOptions): Promise<Re
   });
 }
 
+// Errors produced by the framework itself (expired token, body too large) come in English
+async function errorMessage(res: Response, options: RequestOptions, fallbackError: string): Promise<string> {
+  if (res.status === 401 && options.token) {return 'Сессия истекла, войдите заново';}
+  if (res.status === 413) {return 'Слишком большой объём данных';}
+  const data = await res.json().catch(() => ({}));
+  // ValidationPipe returns a list of messages
+  const message = Array.isArray(data.message) ? data.message.join('; ') : data.message;
+  return message || fallbackError;
+}
+
 export async function request<T>(path: string, options: RequestOptions, fallbackError: string): Promise<T> {
   const res = await send(path, options);
-  const data = await res.json();
-  if (!res.ok) {throw new Error(data.message || fallbackError);}
-  return data;
+  if (!res.ok) {throw new Error(await errorMessage(res, options, fallbackError));}
+  return res.json();
 }
 
 // For endpoints that return an empty body on success
 export async function requestNoContent(path: string, options: RequestOptions, fallbackError: string): Promise<void> {
   const res = await send(path, options);
-  if (!res.ok) {
-    const data = await res.json();
-    throw new Error(data.message || fallbackError);
-  }
+  if (!res.ok) {throw new Error(await errorMessage(res, options, fallbackError));}
 }
 
 export async function checkHealth(

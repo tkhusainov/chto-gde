@@ -34,6 +34,13 @@ export function PlayerGamePage() {
   }, [code, pin]);
 
   return (
-    <GameStage gameName={gameName} questions={questions} loading={loading} error={error} onGameEnd={handleGameEnd} />
+    <GameStage
+      gameName={gameName}
+      questions={questions}
+      loading={loading}
+      error={error}
+      storageKey={gameId ? `game-progress:player:${gameId}` : undefined}
+      onGameEnd={handleGameEnd}
+    />
   );
 }

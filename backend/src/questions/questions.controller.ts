@@ -13,8 +13,8 @@ export class QuestionsController {
 
   @UseGuards(JwtAuthGuard)
   @Get()
-  findAll(@Query('gameId') gameId?: string) {
-    return this.questionsService.findAll(gameId);
+  findAll(@Query('gameId') gameId: string | undefined, @Request() req: any) {
+    return this.questionsService.findAll(gameId, req.user._id.toString(), req.user.role);
   }
 
   @UseGuards(JwtAuthGuard)
@@ -22,6 +22,12 @@ export class QuestionsController {
   create(@Body() body: Record<string, any>, @Request() req: any) {
     const { gameId, ...data } = body;
     return this.questionsService.create(gameId, data, req.user._id.toString(), req.user.role);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch('reorder')
+  reorder(@Body('gameId') gameId: string, @Body('ids') ids: unknown, @Request() req: any) {
+    return this.questionsService.reorder(gameId, ids, req.user._id.toString(), req.user.role);
   }
 
   @UseGuards(JwtAuthGuard)

@@ -1,4 +1,4 @@
-import { request } from './config';
+import { request, requestNoContent } from './config';
 import { AuthUser } from '../types';
 
 export function apiRegister(name: string, email: string, password: string): Promise<AuthUser> {
@@ -7,6 +7,14 @@ export function apiRegister(name: string, email: string, password: string): Prom
 
 export function apiLogin(email: string, password: string): Promise<{ access_token: string; user: AuthUser }> {
   return request('/auth/login', { method: 'POST', body: { email, password } }, 'Неверный email или пароль');
+}
+
+export function apiChangePassword(token: string, currentPassword: string, newPassword: string): Promise<void> {
+  return requestNoContent(
+    '/auth/password',
+    { method: 'PATCH', token, body: { currentPassword, newPassword } },
+    'Ошибка смены пароля',
+  );
 }
 
 export function saveSession(token: string, user: AuthUser) {

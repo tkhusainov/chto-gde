@@ -17,6 +17,10 @@ export class Question {
   @Prop({ type: Types.ObjectId, ref: 'User', index: true })
   userId?: Types.ObjectId;
 
+  // Position within the game; questions created before ordering existed have none and sort first
+  @Prop()
+  order?: number;
+
   @Prop()
   image?: string;
 
@@ -60,3 +64,5 @@ export class Question {
 }
 
 export const QuestionSchema = SchemaFactory.createForClass(Question);
+
+export const QUESTION_SORT = { order: 1, _id: 1 } as const;

@@ -9,6 +9,7 @@ import { GamesPage } from './components/GamesPage';
 import { GameView } from './components/GameView';
 import { QuestionsPage } from './components/QuestionsPage';
 import { QuestionEditPage } from './components/QuestionEditPage';
+import { ChangePasswordPage } from './components/ChangePasswordPage';
 import { PlayPage } from './components/PlayPage';
 import { PlayerGamePage } from './components/PlayerGamePage';
 import { LoginForm } from './components/auth/LoginForm';
@@ -84,6 +85,7 @@ function App() {
           <Route path="/games/:id/questions" element={<QuestionsPage />} />
           <Route path="/games/:id/questions/new" element={<QuestionEditPage />} />
           <Route path="/games/:id/questions/:questionId" element={<QuestionEditPage />} />
+          <Route path="/password" element={<ChangePasswordPage />} />
           <Route path="*" element={<Navigate to="/games" replace />} />
         </Routes>
       </main>

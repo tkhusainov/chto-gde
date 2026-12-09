@@ -14,17 +14,17 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDto) {
-    return this.usersService.create(dto.name, dto.email, dto.password, dto.role);
+    return this.usersService.create(dto.name, dto.email, dto.password);
   }
 
   async login(dto: LoginDto) {
     const user = await this.usersService.findByEmailWithPassword(dto.email);
     if (!user) {
-      throw new UnauthorizedException('Invalid credentials');
+      throw new UnauthorizedException('Неверный email или пароль');
     }
     const passwordMatch = await bcrypt.compare(dto.password, user.password);
     if (!passwordMatch) {
-      throw new UnauthorizedException('Invalid credentials');
+      throw new UnauthorizedException('Неверный email или пароль');
     }
     const payload = { sub: user._id.toString(), email: user.email, role: user.role };
     const access_token = this.jwtService.sign(payload);

@@ -1,10 +1,11 @@
 import { Injectable, NotFoundException, UnauthorizedException, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
-import { Question, QuestionDocument } from './schemas/question.schema';
-import { GamesService, isGameOwner } from '../games/games.service';
+import { Model, Types, isValidObjectId } from 'mongoose';
+import { Question, QuestionDocument, QUESTION_SORT } from './schemas/question.schema';
+import { GamesService } from '../games/games.service';
 import { UserRole } from '../users/schemas/user.schema';
 import { MAX_QUESTIONS_PER_GAME } from '../config/constants';
+import { validateQuestionMedia } from './question-media';
 
 @Injectable()
 export class QuestionsService {
@@ -13,50 +14,65 @@ export class QuestionsService {
     private readonly gamesService: GamesService,
   ) {}
 
-  async findAll(gameId?: string): Promise<QuestionDocument[]> {
-    const filter: any = {};
-    if (gameId) {
-      filter.gameId = new Types.ObjectId(gameId);
+  async findAll(gameId: string | undefined, requestingUserId: string, requestingUserRole: UserRole): Promise<QuestionDocument[]> {
+    if (!gameId) {
+      if (requestingUserRole !== UserRole.Admin) throw new ForbiddenException('Нет доступа');
+      return this.questionModel.find().sort(QUESTION_SORT).exec();
     }
-    return this.questionModel.find(filter).exec();
+    const game = await this.gamesService.findAccessible(gameId, requestingUserId, requestingUserRole);
+    return this.questionModel.find({ gameId: game._id }).sort(QUESTION_SORT).exec();
   }
 
-  private async checkGameOwnership(gameId: string, requestingUserId: string): Promise<void> {
-    const game = await this.gamesService.findById(gameId);
-    if (!isGameOwner(game, requestingUserId)) {
-      throw new ForbiddenException('Access denied');
-    }
-  }
-
-  private async checkQuestionAccess(mongoId: string, requestingUserId: string, requestingUserRole: UserRole): Promise<void> {
-    if (requestingUserRole === UserRole.Admin) return;
-    const question = await this.questionModel.findById(mongoId).select('gameId').exec();
-    if (!question) throw new NotFoundException('Question not found');
-    await this.checkGameOwnership(question.gameId!.toString(), requestingUserId);
+  private async findAccessibleQuestion(mongoId: string, requestingUserId: string, requestingUserRole: UserRole): Promise<QuestionDocument> {
+    const question = isValidObjectId(mongoId) ? await this.questionModel.findById(mongoId).exec() : null;
+    if (!question) throw new NotFoundException('Вопрос не найден');
+    await this.gamesService.findAccessible(question.gameId!.toString(), requestingUserId, requestingUserRole);
+    return question;
   }
 
   async create(gameId: string, data: Record<string, any>, requestingUserId: string, requestingUserRole: UserRole): Promise<QuestionDocument> {
-    if (requestingUserRole !== UserRole.Admin) {
-      await this.checkGameOwnership(gameId, requestingUserId);
-    }
-    const count = await this.questionModel.countDocuments({ gameId: new Types.ObjectId(gameId) });
+    const game = await this.gamesService.findAccessible(gameId, requestingUserId, requestingUserRole);
+    const count = await this.questionModel.countDocuments({ gameId: game._id });
     if (count >= MAX_QUESTIONS_PER_GAME) {
       throw new BadRequestException(`Максимум ${MAX_QUESTIONS_PER_GAME} вопросов в игре`);
     }
-    return new this.questionModel({ ...data, gameId: new Types.ObjectId(gameId) }).save();
+    validateQuestionMedia(data);
+    const order = await this.gamesService.nextQuestionOrder(game._id);
+    return new this.questionModel({ ...data, gameId: game._id, order }).save();
   }
 
   async update(mongoId: string, data: Record<string, any>, requestingUserId: string, requestingUserRole: UserRole): Promise<QuestionDocument> {
-    await this.checkQuestionAccess(mongoId, requestingUserId, requestingUserRole);
-    const q = await this.questionModel.findByIdAndUpdate(mongoId, { $set: data }, { new: true }).exec();
-    if (!q) throw new NotFoundException('Question not found');
+    await this.findAccessibleQuestion(mongoId, requestingUserId, requestingUserRole);
+    // A question must not be moved to another (possibly foreign) game via update; order changes go through reorder
+    const { _id, gameId, userId, order, ...fields } = data;
+    validateQuestionMedia(fields);
+    const q = await this.questionModel.findByIdAndUpdate(mongoId, { $set: fields }, { new: true }).exec();
+    if (!q) throw new NotFoundException('Вопрос не найден');
     return q;
   }
 
+  async reorder(gameId: string, ids: unknown, requestingUserId: string, requestingUserRole: UserRole): Promise<QuestionDocument[]> {
+    const game = await this.gamesService.findAccessible(gameId, requestingUserId, requestingUserRole);
+    const current = await this.questionModel.find({ gameId: game._id }).select('_id').exec();
+    const currentIds = new Set(current.map(q => q._id.toString()));
+    const valid = Array.isArray(ids)
+      && ids.length === currentIds.size
+      && new Set(ids).size === ids.length
+      && ids.every(id => currentIds.has(String(id)));
+    if (!valid) {
+      throw new BadRequestException('Список вопросов устарел, обновите страницу');
+    }
+    await this.questionModel.bulkWrite(
+      (ids as string[]).map((id, order) => ({
+        updateOne: { filter: { _id: new Types.ObjectId(id) }, update: { $set: { order } } },
+      })),
+    );
+    return this.questionModel.find({ gameId: game._id }).sort(QUESTION_SORT).exec();
+  }
+
   async remove(mongoId: string, requestingUserId: string, requestingUserRole: UserRole): Promise<void> {
-    await this.checkQuestionAccess(mongoId, requestingUserId, requestingUserRole);
-    const { deletedCount } = await this.questionModel.deleteOne({ _id: mongoId }).exec();
-    if (deletedCount === 0) throw new NotFoundException('Question not found');
+    const question = await this.findAccessibleQuestion(mongoId, requestingUserId, requestingUserRole);
+    await question.deleteOne();
   }
 
   async findPublic(gameId: string, pin: string): Promise<QuestionDocument[]> {
@@ -65,6 +81,6 @@ export class QuestionsService {
     if (game.pin !== pin) {
       throw new UnauthorizedException('Неверный PIN');
     }
-    return this.questionModel.find({ gameId: new Types.ObjectId(gameId) }).exec();
+    return this.questionModel.find({ gameId: game._id }).sort(QUESTION_SORT).exec();
   }
 }

@@ -3,14 +3,14 @@ import { UserRole } from '../schemas/user.schema';
 
 export class UpdateUserDto {
   @IsOptional()
-  @IsString()
+  @IsString({ message: 'Некорректное имя' })
   name?: string;
 
   @IsOptional()
-  @IsEmail()
+  @IsEmail({}, { message: 'Некорректный email' })
   email?: string;
 
   @IsOptional()
-  @IsEnum(UserRole)
+  @IsEnum(UserRole, { message: 'Неизвестная роль' })
   role?: UserRole;
 }

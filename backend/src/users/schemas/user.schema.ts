@@ -4,7 +4,6 @@ import { HydratedDocument } from 'mongoose';
 export enum UserRole {
   Admin = 'admin',
   Editor = 'editor',
-  Viewer = 'viewer',
 }
 
 export type UserDocument = HydratedDocument<User>;
@@ -20,7 +19,7 @@ export class User {
   @Prop({ required: true, select: false })
   password: string;
 
-  @Prop({ type: String, enum: UserRole, default: UserRole.Viewer })
+  @Prop({ type: String, enum: UserRole, default: UserRole.Editor })
   role: UserRole;
 }
 

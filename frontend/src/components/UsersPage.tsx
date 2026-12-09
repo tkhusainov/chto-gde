@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { getToken } from '../api/auth';
+import { loadSession } from '../api/auth';
 import { UserRole, ROLE_LABELS } from '../enums';
 import { UserItem } from '../types';
-import { apiGetUsers, apiUpdateUser, apiDeleteUser } from '../api/users';
+import { apiGetUsers, apiUpdateUser, apiDeleteUser, apiResetPassword } from '../api/users';
+import { ActionsMenu } from './ActionsMenu';
 
 const ALL_ROLES = Object.values(UserRole);
 
@@ -17,11 +18,14 @@ export function UsersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editState, setEditState] = useState<EditState>({ name: '', email: '', role: UserRole.Viewer });
+  const [editState, setEditState] = useState<EditState>({ name: '', email: '', role: UserRole.Editor });
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [resetResult, setResetResult] = useState<{ name: string; password: string } | null>(null);
 
-  const token = getToken();
+  const session = loadSession();
+  const token = session?.token ?? '';
+  const currentUserId = session?.user.id;
 
   useEffect(() => {
     apiGetUsers(token)
@@ -52,6 +56,17 @@ export function UsersPage() {
     }
   }
 
+  async function resetPassword(user: UserItem) {
+    if (!window.confirm(`Сбросить пароль пользователю ${user.name}? Старый пароль перестанет работать.`)) {return;}
+    setError(null);
+    try {
+      const { password } = await apiResetPassword(token, user.id);
+      setResetResult({ name: user.name, password });
+    } catch (e: any) {
+      setError(e.message);
+    }
+  }
+
   async function deleteUser(id: string) {
     if (!window.confirm('Удалить пользователя?')) {return;}
     setDeletingId(id);
@@ -70,6 +85,24 @@ export function UsersPage() {
       <h2 className="page-title">Пользователи</h2>
 
       {error && <p className="users-error">{error}</p>}
+
+      {resetResult && (
+        <div className="users-notice">
+          <span>
+            Новый пароль для {resetResult.name}: <code className="users-password">{resetResult.password}</code>
+            {' '}— передайте его пользователю, повторно он показан не будет.
+          </span>
+          <button
+            className="users-btn users-btn-edit"
+            onClick={() => navigator.clipboard?.writeText(resetResult.password)}
+          >
+            Копировать
+          </button>
+          <button className="users-btn users-btn-cancel" onClick={() => setResetResult(null)}>
+            Закрыть
+          </button>
+        </div>
+      )}
 
       {loading ? (
         <p className="page-placeholder">Загрузка...</p>
@@ -106,6 +139,8 @@ export function UsersPage() {
                       <select
                         className="users-select"
                         value={editState.role}
+                        disabled={user.id === currentUserId}
+                        title={user.id === currentUserId ? 'Нельзя менять роль самому себе' : undefined}
                         onChange={e => setEditState(s => ({ ...s, role: e.target.value as UserRole }))}
                       >
                         {ALL_ROLES.map(r => (
@@ -142,13 +177,15 @@ export function UsersPage() {
                       >
                         Изменить
                       </button>
-                      <button
-                        className="users-btn users-btn-delete"
-                        onClick={() => deleteUser(user.id)}
-                        disabled={deletingId === user.id}
-                      >
-                        Удалить
-                      </button>
+                      <ActionsMenu
+                        items={[
+                          { label: 'Сбросить пароль', onClick: () => resetPassword(user) },
+                          ...(user.id === currentUserId ? [] : [
+                            'divider' as const,
+                            { label: 'Удалить', onClick: () => deleteUser(user.id), danger: true, disabled: deletingId === user.id },
+                          ]),
+                        ]}
+                      />
                     </td>
                   </>
                 )}

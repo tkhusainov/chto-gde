@@ -2,26 +2,40 @@ import { useCallback, useEffect, useState } from "react";
 import { Question } from "../types";
 import { Wheel } from "./Wheel";
 import { SelectedQuestion } from "./SelectedQuestion";
-import { without, xor } from "lodash";
+import { uniq, without, xor } from "lodash";
+import { useGameProgress } from "../hooks";
 
 const SPIN_DURATION = process.env.REACT_APP_DEV_MODE === 'true' ? 25 : 25000;
 
 type Props = {
     questions: Question[];
+    // Where to keep progress so a page reload doesn't reset the game; omit to disable
+    storageKey?: string;
     onWin: () => void;
     onLose: () => void;
     onPause: () => void;
 };
 
-export const Game: React.FC<Props> = ({questions, onWin, onLose, onPause}) => {
+export const Game: React.FC<Props> = ({questions, storageKey, onWin, onLose, onPause}) => {
 
     const pointsToResult = Math.ceil(questions.length / 2);
 
-    const [answeredIndexes, setAnsweredIndexes] = useState<number[]>([]);
-    const [failedIndexes, setFailedIndexes] = useState<number[]>([]);
+    const [progress, setProgress, clearProgress] = useGameProgress(storageKey, questions.length);
+    const {answeredIndexes, failedIndexes, selectedQuestionIndex, completedQuestions} = progress;
 
-    const [selectedQuestionIndex, setSelectedQuestionIndex] = useState(-1);
-    const [completedQuestions, setCompletedQuestions] = useState<number[]>([]);
+    const setAnsweredIndexes = useCallback((update: (prev: number[]) => number[]) => {
+        setProgress((p) => ({...p, answeredIndexes: update(p.answeredIndexes)}));
+    }, [setProgress]);
+    const setFailedIndexes = useCallback((update: (prev: number[]) => number[]) => {
+        setProgress((p) => ({...p, failedIndexes: update(p.failedIndexes)}));
+    }, [setProgress]);
+    const setSelectedQuestionIndex = useCallback((update: number | ((prev: number) => number)) => {
+        setProgress((p) => ({
+            ...p,
+            selectedQuestionIndex: typeof update === 'function' ? update(p.selectedQuestionIndex) : update,
+        }));
+    }, [setProgress]);
+
     const [activeQuestion, setActiveQuestion] = useState<Question>();
 
     const openQuestion = useCallback(() => {
@@ -34,7 +48,7 @@ export const Game: React.FC<Props> = ({questions, onWin, onLose, onPause}) => {
         } else if (code === 'ArrowDown') {
             setSelectedQuestionIndex((prev) => prev - 1);
         }
-    }, []);
+    }, [setSelectedQuestionIndex]);
 
     const handleAnswer = useCallback((index: number, success: boolean) => {
         if (success) {
@@ -46,22 +60,25 @@ export const Game: React.FC<Props> = ({questions, onWin, onLose, onPause}) => {
         }
         setActiveQuestion(undefined);
         setSelectedQuestionIndex(-1);
-    }, []);
+    }, [setAnsweredIndexes, setFailedIndexes, setSelectedQuestionIndex]);
 
     useEffect(() => {
         if (selectedQuestionIndex >= 0) {
-            setCompletedQuestions((prev) => [...prev, selectedQuestionIndex])
+            // uniq: a restored selection must not be counted twice, Wheel compares the length
+            setProgress((p) => ({...p, completedQuestions: uniq([...p.completedQuestions, selectedQuestionIndex])}));
         }
-    }, [selectedQuestionIndex]);
+    }, [selectedQuestionIndex, setProgress]);
 
     useEffect(() => {
         if (answeredIndexes.length >= pointsToResult) {
+            clearProgress();
             onWin();
         } 
         if (failedIndexes.length >= pointsToResult) {
+            clearProgress();
             onLose();
         }
-    }, [answeredIndexes, failedIndexes, pointsToResult, onLose, onWin]);
+    }, [answeredIndexes, failedIndexes, pointsToResult, onLose, onWin, clearProgress]);
 
     useEffect(() => {
         window.addEventListener('keyup', handleKeyUp);

@@ -28,7 +28,7 @@ export function GameView() {
   }, [id, token]);
 
   return (
-    <GameStage gameName={gameName} questions={questions} loading={loading} error={error}>
+    <GameStage gameName={gameName} questions={questions} loading={loading} error={error} storageKey={`game-progress:host:${id}`}>
       <button className="game-close-btn" onClick={() => navigate('/games')}>← Назад</button>
     </GameStage>
   );

@@ -56,6 +56,9 @@ export function LoginForm({ onLogin, onGoRegister }: Props) {
           {loading ? 'Вход...' : 'Войти'}
         </button>
       </form>
+      <p className="auth-hint">
+        Забыли пароль? Попросите администратора сбросить его — он выдаст вам новый.
+      </p>
       <p className="auth-footer">
         Нет аккаунта?{' '}
         <button type="button" className="auth-link" onClick={onGoRegister}>

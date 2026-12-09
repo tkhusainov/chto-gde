@@ -1,9 +1,9 @@
 import { IsEmail, IsString } from 'class-validator';
 
 export class LoginDto {
-  @IsEmail()
+  @IsEmail({}, { message: 'Некорректный email' })
   email: string;
 
-  @IsString()
+  @IsString({ message: 'Укажите пароль' })
   password: string;
 }

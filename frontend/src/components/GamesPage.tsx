@@ -1,10 +1,20 @@
-import { useEffect, useState } from 'react';
+import { ChangeEvent, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { loadSession } from '../api/auth';
 import { GameItem, UserItem } from '../types';
-import { apiGetGames, apiCreateGame, apiUpdateGame, apiDeleteGame } from '../api/games';
+import { apiGetGames, apiCreateGame, apiUpdateGame, apiDeleteGame, apiExportGame, apiImportGame, readGameFile } from '../api/games';
 import { apiGetUsers } from '../api/users';
 import { UserRole } from '../enums';
+import { ActionsMenu } from './ActionsMenu';
+
+function downloadJson(data: unknown, fileName: string) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 export function GamesPage() {
   const navigate = useNavigate();
@@ -18,20 +28,24 @@ export function GamesPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [newName, setNewName] = useState('');
   const [creating, setCreating] = useState(false);
+  const [exportingId, setExportingId] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
+  const importInputRef = useRef<HTMLInputElement>(null);
 
   const session = loadSession();
   const token = session?.token ?? '';
-  const currentUser = session?.user;
+  // Only admins see other people's games, so the owner column is for them alone
+  const isAdmin = session?.user.role === UserRole.Admin;
 
   useEffect(() => {
-    Promise.all([apiGetGames(token), apiGetUsers(token)])
+    Promise.all([apiGetGames(token), isAdmin ? apiGetUsers(token) : Promise.resolve([])])
       .then(([gamesData, usersData]) => {
         setGames(gamesData);
         setUsersMap(Object.fromEntries(usersData.map((u: UserItem) => [u.id, u.name])));
       })
       .catch(e => setError(e.message))
       .finally(() => setLoading(false));
-  }, [token]);
+  }, [token, isAdmin]);
 
   function startEdit(game: GameItem) {
     setEditingId(game.id);
@@ -78,6 +92,35 @@ export function GamesPage() {
     }
   }
 
+  async function exportGame(game: GameItem) {
+    setExportingId(game.id);
+    try {
+      const data = await apiExportGame(token, game.id);
+      const safeName = game.name.replace(/[\\/:*?"<>|]+/g, '_').trim() || 'game';
+      downloadJson(data, `${safeName}.chgk.json`);
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setExportingId(null);
+    }
+  }
+
+  async function importGame(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) {return;}
+    setImporting(true);
+    setError(null);
+    try {
+      const created = await apiImportGame(token, await readGameFile(file));
+      setGames(prev => [...prev, created]);
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setImporting(false);
+    }
+  }
+
   return (
     <div className="page-content">
       <h2 className="page-title">Игры</h2>
@@ -99,6 +142,20 @@ export function GamesPage() {
         >
           Добавить
         </button>
+        <button
+          className="users-btn users-btn-edit"
+          onClick={() => importInputRef.current?.click()}
+          disabled={importing}
+        >
+          {importing ? 'Импорт...' : 'Импорт'}
+        </button>
+        <input
+          ref={importInputRef}
+          type="file"
+          accept=".json,application/json"
+          style={{ display: 'none' }}
+          onChange={importGame}
+        />
       </div>
 
       {loading ? (
@@ -108,7 +165,7 @@ export function GamesPage() {
           <thead>
             <tr>
               <th>Название</th>
-              <th>Владелец</th>
+              {isAdmin && <th>Владелец</th>}
               <th>Code</th>
               <th>Pin</th>
               <th>Сыграно</th>
@@ -117,9 +174,7 @@ export function GamesPage() {
             </tr>
           </thead>
           <tbody>
-            {games.map(game => {
-              const canEdit = currentUser?.role === UserRole.Admin || game.userId === currentUser?.id;
-              return (
+            {games.map(game => (
               <tr key={game.id}>
                 <td>
                   {editingId === game.id ? (
@@ -130,7 +185,7 @@ export function GamesPage() {
                     />
                   ) : game.name}
                 </td>
-                <td>{game.userId ? usersMap[game.userId] ?? '—' : '—'}</td>
+                {isAdmin && <td>{game.userId ? usersMap[game.userId] ?? '—' : '—'}</td>}
                 <td>{game.code}</td>
                 <td>{game.pin}</td>
                 <td>{game.playCount ?? 0}</td>
@@ -157,38 +212,23 @@ export function GamesPage() {
                       >
                         Запустить
                       </button>
-                      {canEdit && (
-                        <>
-                          <button
-                            className="users-btn users-btn-edit"
-                            onClick={() => navigate(`/games/${game.id}/questions`)}
-                          >
-                            Вопросы
-                          </button>
-                          <button
-                            className="users-btn users-btn-edit"
-                            onClick={() => startEdit(game)}
-                          >
-                            Изменить
-                          </button>
-                          <button
-                            className="users-btn users-btn-delete"
-                            onClick={() => deleteGame(game.id)}
-                            disabled={deletingId === game.id}
-                          >
-                            Удалить
-                          </button>
-                        </>
-                      )}
+                      <ActionsMenu
+                        items={[
+                          { label: 'Вопросы', onClick: () => navigate(`/games/${game.id}/questions`) },
+                          { label: 'Изменить', onClick: () => startEdit(game) },
+                          { label: 'Экспорт', onClick: () => exportGame(game), disabled: exportingId === game.id },
+                          'divider',
+                          { label: 'Удалить', onClick: () => deleteGame(game.id), danger: true, disabled: deletingId === game.id },
+                        ]}
+                      />
                     </>
                   )}
                 </td>
               </tr>
-              );
-            })}
+            ))}
             {games.length === 0 && (
               <tr>
-                <td colSpan={7} style={{ textAlign: 'center', color: 'rgba(255,255,255,0.4)' }}>
+                <td colSpan={isAdmin ? 7 : 6} style={{ textAlign: 'center', color: 'rgba(255,255,255,0.4)' }}>
                   Игры не найдены
                 </td>
               </tr>

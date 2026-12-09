@@ -13,6 +13,10 @@ export function apiUpdateQuestion(token: string, mongoId: string, data: Record<s
   return request(`/questions/${mongoId}`, { method: 'PATCH', token, body: data }, 'Ошибка обновления вопроса');
 }
 
+export function apiReorderQuestions(token: string, gameId: string, ids: string[]): Promise<Question[]> {
+  return request('/questions/reorder', { method: 'PATCH', token, body: { gameId, ids } }, 'Ошибка изменения порядка');
+}
+
 export function apiDeleteQuestion(token: string, mongoId: string): Promise<void> {
   return requestNoContent(`/questions/${mongoId}`, { method: 'DELETE', token }, 'Ошибка удаления вопроса');
 }

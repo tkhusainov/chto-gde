@@ -7,11 +7,12 @@ type Props = {
   questions: Question[];
   loading: boolean;
   error: string | null;
+  storageKey?: string;
   onGameEnd?: () => void;
   children?: ReactNode;
 };
 
-export function GameStage({ gameName, questions, loading, error, onGameEnd, children }: Props) {
+export function GameStage({ gameName, questions, loading, error, storageKey, onGameEnd, children }: Props) {
   const [startBannerOpen, setStartBannerOpen] = useState(true);
   const [winBannerOpen, setWinBannerOpen] = useState(false);
   const [loseBannerOpen, setLoseBannerOpen] = useState(false);
@@ -92,6 +93,7 @@ export function GameStage({ gameName, questions, loading, error, onGameEnd, chil
       {!!questions.length &&
         <Game
           questions={questions}
+          storageKey={storageKey}
           onWin={() => { onGameEnd?.(); setWinBannerOpen(true); }}
           onPause={() => setIsPaused(true)}
           onLose={() => { onGameEnd?.(); setLoseBannerOpen(true); }}
