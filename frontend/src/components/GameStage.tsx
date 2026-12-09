@@ -94,9 +94,15 @@ export function GameStage({ gameName, questions, loading, error, storageKey, onG
         <Game
           questions={questions}
           storageKey={storageKey}
-          onWin={() => { onGameEnd?.(); setWinBannerOpen(true); }}
+          onWin={() => {
+            onGameEnd?.();
+            setWinBannerOpen(true);
+          }}
           onPause={() => setIsPaused(true)}
-          onLose={() => { onGameEnd?.(); setLoseBannerOpen(true); }}
+          onLose={() => {
+            onGameEnd?.();
+            setLoseBannerOpen(true);
+          }}
         />}
     </header>
   );

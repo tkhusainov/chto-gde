@@ -66,7 +66,9 @@ export function GamesPage() {
   }
 
   async function deleteGame(id: string) {
-    if (!window.confirm('Удалить игру?')) {return;}
+    if (!window.confirm('Удалить игру?')) {
+      return;
+    }
     setDeletingId(id);
     try {
       await apiDeleteGame(token, id);
@@ -79,7 +81,9 @@ export function GamesPage() {
   }
 
   async function createGame() {
-    if (!newName.trim()) {return;}
+    if (!newName.trim()) {
+      return;
+    }
     setCreating(true);
     try {
       const created = await apiCreateGame(token, newName.trim());
@@ -108,7 +112,9 @@ export function GamesPage() {
   async function importGame(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file) {return;}
+    if (!file) {
+      return;
+    }
     setImporting(true);
     setError(null);
     try {

@@ -61,7 +61,9 @@ function parseExportFile(data: any): { name: string; questions: Record<string, a
 function pickQuestionFields(q: Record<string, any>): Record<string, any> {
   const out: Record<string, any> = {};
   for (const key of EXPORTED_QUESTION_FIELDS) {
-    if (q[key] !== undefined && q[key] !== null) out[key] = q[key];
+    if (q[key] !== undefined && q[key] !== null) {
+      out[key] = q[key];
+    }
   }
   return out;
 }
@@ -88,7 +90,9 @@ export class GamesService {
     for (let i = 0; i < 100; i++) {
       const code = rand4();
       const exists = await this.gameModel.exists({ code });
-      if (!exists) return code;
+      if (!exists) {
+        return code;
+      }
     }
     throw new Error('Не удалось сгенерировать уникальный код игры');
   }
@@ -103,11 +107,15 @@ export class GamesService {
     const code = await this.generateUniqueCode();
     const pin = rand4();
     const data: any = { name: this.validName(name), code, pin };
-    if (userId) data.userId = new Types.ObjectId(userId);
+    if (userId) {
+      data.userId = new Types.ObjectId(userId);
+    }
     try {
       return await new this.gameModel(data).save();
     } catch (e) {
-      if (isDuplicateKeyError(e)) throw new ConflictException(DUPLICATE_NAME_MESSAGE);
+      if (isDuplicateKeyError(e)) {
+        throw new ConflictException(DUPLICATE_NAME_MESSAGE);
+      }
       throw e;
     }
   }
@@ -117,20 +125,26 @@ export class GamesService {
     try {
       return await this.gameModel.findByIdAndUpdate(id, { name: this.validName(name) }, { new: true }).exec();
     } catch (e) {
-      if (isDuplicateKeyError(e)) throw new ConflictException(DUPLICATE_NAME_MESSAGE);
+      if (isDuplicateKeyError(e)) {
+        throw new ConflictException(DUPLICATE_NAME_MESSAGE);
+      }
       throw e;
     }
   }
 
   private validName(name: unknown): string {
     const trimmed = typeof name === 'string' ? name.trim() : '';
-    if (!trimmed) throw new BadRequestException('Укажите название игры');
+    if (!trimmed) {
+      throw new BadRequestException('Укажите название игры');
+    }
     return trimmed;
   }
 
   async findById(id: string): Promise<GameDocument> {
     const game = isValidObjectId(id) ? await this.gameModel.findById(id).exec() : null;
-    if (!game) throw new NotFoundException('Игра не найдена');
+    if (!game) {
+      throw new NotFoundException('Игра не найдена');
+    }
     return game;
   }
 
@@ -143,14 +157,20 @@ export class GamesService {
       .select('order')
       .lean()
       .exec();
-    if (!last) return 0;
+    if (!last) {
+      return 0;
+    }
     return last.order ?? (await this.questionModel.countDocuments({ gameId }));
   }
 
   async join(code: string, pin: string): Promise<{ id: string; name: string; code: string }> {
     const game = await this.gameModel.findOne({ code }).exec();
-    if (!game) throw new NotFoundException('Игра не найдена');
-    if (game.pin !== pin) throw new UnauthorizedException('Неверный PIN');
+    if (!game) {
+      throw new NotFoundException('Игра не найдена');
+    }
+    if (game.pin !== pin) {
+      throw new UnauthorizedException('Неверный PIN');
+    }
     return { id: String(game._id), name: game.name, code: game.code };
   }
 
@@ -208,7 +228,9 @@ export class GamesService {
   }
 
   private async insertQuestions(gameId: Types.ObjectId, questions: Record<string, any>[], firstOrder: number): Promise<void> {
-    if (questions.length === 0) return;
+    if (questions.length === 0) {
+      return;
+    }
     // Ids are assigned up front so a partial insert can be undone (no transactions on standalone Mongo)
     const docs = questions.map((q, i) => ({ ...q, _id: new Types.ObjectId(), gameId, order: firstOrder + i }));
     try {
@@ -220,10 +242,14 @@ export class GamesService {
   }
 
   private async uniqueName(base: string): Promise<string> {
-    if (!(await this.gameModel.exists({ name: base }))) return base;
+    if (!(await this.gameModel.exists({ name: base }))) {
+      return base;
+    }
     for (let i = 2; ; i++) {
       const candidate = `${base} (${i})`;
-      if (!(await this.gameModel.exists({ name: candidate }))) return candidate;
+      if (!(await this.gameModel.exists({ name: candidate }))) {
+        return candidate;
+      }
     }
   }
 
@@ -237,7 +263,9 @@ export class GamesService {
   async removeByUserId(userId: string): Promise<void> {
     const games = await this.gameModel.find({ userId: new Types.ObjectId(userId) }).select('_id').exec();
     const gameIds = games.map(g => g._id);
-    if (gameIds.length === 0) return;
+    if (gameIds.length === 0) {
+      return;
+    }
     await this.questionModel.deleteMany({ gameId: { $in: gameIds } }).exec();
     await this.gameModel.deleteMany({ _id: { $in: gameIds } }).exec();
   }

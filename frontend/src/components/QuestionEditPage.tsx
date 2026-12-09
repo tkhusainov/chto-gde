@@ -18,8 +18,14 @@ function readMedia(
   onError: (message: string) => void,
 ) {
   const file = e.target.files?.[0];
-  if (!file) {return;}
-  if (file.size > maxBytes) { onError(tooLargeMessage); e.target.value = ''; return; }
+  if (!file) {
+    return;
+  }
+  if (file.size > maxBytes) {
+    onError(tooLargeMessage);
+    e.target.value = '';
+    return;
+  }
   const reader = new FileReader();
   reader.onload = () => onLoad(reader.result as string);
   reader.readAsDataURL(file);
@@ -151,12 +157,20 @@ export function QuestionEditPage() {
   }), [questionId, rowNumber, form]);
 
   useEffect(() => {
-    if (!gameId) {return;}
+    if (!gameId) {
+      return;
+    }
     apiGetQuestions(token, gameId)
       .then(questions => {
-        if (!questionId) { setRowNumber(questions.length + 1); return; }
+        if (!questionId) {
+          setRowNumber(questions.length + 1);
+          return;
+        }
         const idx = questions.findIndex(q => q.id === questionId);
-        if (idx === -1) { setError('Вопрос не найден'); return; }
+        if (idx === -1) {
+          setError('Вопрос не найден');
+          return;
+        }
         const q = questions[idx];
         setRowNumber(idx + 1);
         const loadedSubs = q.subQuestions ?? [];
@@ -204,7 +218,9 @@ export function QuestionEditPage() {
   }
 
   async function handleSave() {
-    if (!gameId) {return;}
+    if (!gameId) {
+      return;
+    }
     setSaving(true);
     try {
       const author = form.authorName

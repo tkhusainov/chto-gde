@@ -31,7 +31,9 @@ export class UsersService implements OnModuleInit {
     const { modifiedCount } = await this.userModel
       .updateMany({ role: { $nin: Object.values(UserRole) } }, { role: UserRole.Editor })
       .exec();
-    if (modifiedCount) this.logger.log(`Users migrated to editor role: ${modifiedCount}`);
+    if (modifiedCount) {
+      this.logger.log(`Users migrated to editor role: ${modifiedCount}`);
+    }
   }
 
   async create(name: string, email: string, password: string, role?: UserRole) {
@@ -61,13 +63,17 @@ export class UsersService implements OnModuleInit {
     }
     if (data.email) {
       const taken = await this.userModel.exists({ email: data.email, _id: { $ne: id } }).exec();
-      if (taken) throw new ConflictException('Пользователь с таким email уже существует');
+      if (taken) {
+        throw new ConflictException('Пользователь с таким email уже существует');
+      }
     }
     const user = await this.userModel
       .findByIdAndUpdate(id, data, { new: true })
       .select('-password')
       .exec();
-    if (!user) throw new NotFoundException('Пользователь не найден');
+    if (!user) {
+      throw new NotFoundException('Пользователь не найден');
+    }
     return toUserDto(user);
   }
 
@@ -75,13 +81,17 @@ export class UsersService implements OnModuleInit {
     const password = generatePassword();
     const hash = await bcrypt.hash(password, BCRYPT_ROUNDS);
     const user = await this.userModel.findByIdAndUpdate(id, { password: hash }).exec();
-    if (!user) throw new NotFoundException('Пользователь не найден');
+    if (!user) {
+      throw new NotFoundException('Пользователь не найден');
+    }
     return { password };
   }
 
   async changePassword(id: string, currentPassword: string, newPassword: string): Promise<void> {
     const user = await this.userModel.findById(id).select('+password').exec();
-    if (!user) throw new NotFoundException('Пользователь не найден');
+    if (!user) {
+      throw new NotFoundException('Пользователь не найден');
+    }
     if (!(await bcrypt.compare(currentPassword, user.password))) {
       throw new BadRequestException('Текущий пароль указан неверно');
     }
@@ -94,7 +104,9 @@ export class UsersService implements OnModuleInit {
       throw new BadRequestException('Нельзя удалить самого себя');
     }
     const user = await this.userModel.findByIdAndDelete(id).exec();
-    if (!user) throw new NotFoundException('Пользователь не найден');
+    if (!user) {
+      throw new NotFoundException('Пользователь не найден');
+    }
     await this.gamesService.removeByUserId(id);
     return { success: true };
   }

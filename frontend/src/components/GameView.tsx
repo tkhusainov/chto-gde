@@ -17,7 +17,9 @@ export function GameView() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!id) {return;}
+    if (!id) {
+      return;
+    }
     Promise.all([apiGetGame(token, id), apiGetQuestions(token, id)])
       .then(([game, qs]) => {
         setGameName(game.name);

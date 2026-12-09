@@ -8,8 +8,12 @@ type RequestOptions = {
 
 function send(path: string, { method, token, body }: RequestOptions): Promise<Response> {
   const headers: Record<string, string> = {};
-  if (body !== undefined) {headers['Content-Type'] = 'application/json';}
-  if (token !== undefined) {headers.Authorization = `Bearer ${token}`;}
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
+  if (token !== undefined) {
+    headers.Authorization = `Bearer ${token}`;
+  }
   return fetch(`${BASE_URL}${path}`, {
     method,
     headers,
@@ -19,8 +23,12 @@ function send(path: string, { method, token, body }: RequestOptions): Promise<Re
 
 // Errors produced by the framework itself (expired token, body too large) come in English
 async function errorMessage(res: Response, options: RequestOptions, fallbackError: string): Promise<string> {
-  if (res.status === 401 && options.token) {return 'Сессия истекла, войдите заново';}
-  if (res.status === 413) {return 'Слишком большой объём данных';}
+  if (res.status === 401 && options.token) {
+    return 'Сессия истекла, войдите заново';
+  }
+  if (res.status === 413) {
+    return 'Слишком большой объём данных';
+  }
   const data = await res.json().catch(() => ({}));
   // ValidationPipe returns a list of messages
   const message = Array.isArray(data.message) ? data.message.join('; ') : data.message;
@@ -29,14 +37,18 @@ async function errorMessage(res: Response, options: RequestOptions, fallbackErro
 
 export async function request<T>(path: string, options: RequestOptions, fallbackError: string): Promise<T> {
   const res = await send(path, options);
-  if (!res.ok) {throw new Error(await errorMessage(res, options, fallbackError));}
+  if (!res.ok) {
+    throw new Error(await errorMessage(res, options, fallbackError));
+  }
   return res.json();
 }
 
 // For endpoints that return an empty body on success
 export async function requestNoContent(path: string, options: RequestOptions, fallbackError: string): Promise<void> {
   const res = await send(path, options);
-  if (!res.ok) {throw new Error(await errorMessage(res, options, fallbackError));}
+  if (!res.ok) {
+    throw new Error(await errorMessage(res, options, fallbackError));
+  }
 }
 
 export async function checkHealth(
@@ -48,7 +60,9 @@ export async function checkHealth(
     onAttempt?.(i);
     try {
       const res = await fetch(`${BASE_URL}/health`);
-      if (res.ok) {return true;}
+      if (res.ok) {
+        return true;
+      }
     } catch {
       // server still waking up
     }

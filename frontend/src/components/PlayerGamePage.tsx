@@ -17,11 +17,15 @@ export function PlayerGamePage() {
   const [error, setError] = useState<string | null>(null);
 
   function handleGameEnd() {
-    if (gameId) {apiFinishGame(gameId);}
+    if (gameId) {
+      apiFinishGame(gameId);
+    }
   }
 
   useEffect(() => {
-    if (!code || !pin) {return;}
+    if (!code || !pin) {
+      return;
+    }
     apiJoinGame(code, pin)
       .then(game => {
         setGameId(game.id);

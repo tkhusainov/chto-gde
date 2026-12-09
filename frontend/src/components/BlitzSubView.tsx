@@ -25,7 +25,9 @@ export const BlitzSubView: React.FC<Props> = ({question, index, maxIndex, onAnsw
     }, [myInterval]);
 
     const startTimer = useCallback(() => {
-        if (isRunning) {return;}
+        if (isRunning) {
+            return;
+        }
         stopTimer();
 
         const _interval = setInterval(() => {

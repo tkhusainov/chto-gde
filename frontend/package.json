@@ -27,7 +27,8 @@
     "start-dev": "REACT_APP_DECORATIONS=false REACT_APP_DEV_MODE=true react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test",
-    "eject": "react-scripts eject"
+    "eject": "react-scripts eject",
+    "lint": "eslint \"src/**/*.{ts,tsx}\""
   },
   "eslintConfig": {
     "extends": [
@@ -35,7 +36,8 @@
       "react-app/jest"
     ],
     "rules": {
-      "curly": ["warn", "all"]
+      "curly": ["warn", "all"],
+      "brace-style": ["warn", "1tbs"]
     }
   },
   "browserslist": {

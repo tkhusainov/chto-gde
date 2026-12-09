@@ -25,7 +25,9 @@ export function saveSession(token: string, user: AuthUser) {
 export function loadSession(): { token: string; user: AuthUser } | null {
   const token = localStorage.getItem('auth_token');
   const userStr = localStorage.getItem('auth_user');
-  if (!token || !userStr) {return null;}
+  if (!token || !userStr) {
+    return null;
+  }
   try {
     return { token, user: JSON.parse(userStr) };
   } catch {

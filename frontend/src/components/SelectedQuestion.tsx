@@ -29,7 +29,9 @@ export const SelectedQuestion: React.FC<Props> = ({index, question, onAnswer}) =
     }, [myInterval]);
 
     const startTimer = useCallback(() => {
-        if (isRunning) {return;}
+        if (isRunning) {
+            return;
+        }
         stopTimer();
         const _interval = setInterval(() => {
             setCurrentTimer((prev) => --prev);

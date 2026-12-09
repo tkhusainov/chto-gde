@@ -22,15 +22,22 @@ export function QuestionsPage() {
   const importInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (!gameId) {return;}
+    if (!gameId) {
+      return;
+    }
     Promise.all([apiGetGame(token, gameId), apiGetQuestions(token, gameId)])
-      .then(([game, qs]) => { setGameName(game.name); setQuestions(qs); })
+      .then(([game, qs]) => {
+        setGameName(game.name);
+        setQuestions(qs);
+      })
       .catch(e => setError(e.message))
       .finally(() => setLoading(false));
   }, [gameId, token]);
 
   async function handleDelete(id: string) {
-    if (!window.confirm('Удалить вопрос?')) {return;}
+    if (!window.confirm('Удалить вопрос?')) {
+      return;
+    }
     setDeletingId(id);
     try {
       await apiDeleteQuestion(token, id);
@@ -43,9 +50,13 @@ export function QuestionsPage() {
   }
 
   async function move(index: number, delta: -1 | 1) {
-    if (!gameId) {return;}
+    if (!gameId) {
+      return;
+    }
     const target = index + delta;
-    if (target < 0 || target >= questions.length) {return;}
+    if (target < 0 || target >= questions.length) {
+      return;
+    }
     const previous = questions;
     const next = [...questions];
     [next[index], next[target]] = [next[target], next[index]];
@@ -64,7 +75,9 @@ export function QuestionsPage() {
   async function importQuestions(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file || !gameId) {return;}
+    if (!file || !gameId) {
+      return;
+    }
     setImporting(true);
     setError(null);
     try {

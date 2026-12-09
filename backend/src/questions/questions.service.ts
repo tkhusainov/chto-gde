@@ -16,7 +16,9 @@ export class QuestionsService {
 
   async findAll(gameId: string | undefined, requestingUserId: string, requestingUserRole: UserRole): Promise<QuestionDocument[]> {
     if (!gameId) {
-      if (requestingUserRole !== UserRole.Admin) throw new ForbiddenException('Нет доступа');
+      if (requestingUserRole !== UserRole.Admin) {
+        throw new ForbiddenException('Нет доступа');
+      }
       return this.questionModel.find().sort(QUESTION_SORT).exec();
     }
     const game = await this.gamesService.findAccessible(gameId, requestingUserId, requestingUserRole);
@@ -25,7 +27,9 @@ export class QuestionsService {
 
   private async findAccessibleQuestion(mongoId: string, requestingUserId: string, requestingUserRole: UserRole): Promise<QuestionDocument> {
     const question = isValidObjectId(mongoId) ? await this.questionModel.findById(mongoId).exec() : null;
-    if (!question) throw new NotFoundException('Вопрос не найден');
+    if (!question) {
+      throw new NotFoundException('Вопрос не найден');
+    }
     await this.gamesService.findAccessible(question.gameId!.toString(), requestingUserId, requestingUserRole);
     return question;
   }
@@ -47,7 +51,9 @@ export class QuestionsService {
     const { _id, gameId, userId, order, ...fields } = data;
     validateQuestionMedia(fields);
     const q = await this.questionModel.findByIdAndUpdate(mongoId, { $set: fields }, { new: true }).exec();
-    if (!q) throw new NotFoundException('Вопрос не найден');
+    if (!q) {
+      throw new NotFoundException('Вопрос не найден');
+    }
     return q;
   }
 

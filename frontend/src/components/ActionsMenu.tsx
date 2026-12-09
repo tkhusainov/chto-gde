@@ -9,12 +9,18 @@ export function ActionsMenu({ items }: { items: MenuItem[] }) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!open) {return;}
+    if (!open) {
+      return;
+    }
     const onClick = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) {setOpen(false);}
+      if (!ref.current?.contains(e.target as Node)) {
+        setOpen(false);
+      }
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {setOpen(false);}
+      if (e.key === 'Escape') {
+        setOpen(false);
+      }
     };
     document.addEventListener('mousedown', onClick);
     document.addEventListener('keydown', onKey);
@@ -45,7 +51,10 @@ export function ActionsMenu({ items }: { items: MenuItem[] }) {
               role="menuitem"
               className={`actions-menu-item${item.danger ? ' actions-menu-item-danger' : ''}`}
               disabled={item.disabled}
-              onClick={() => { setOpen(false); item.onClick(); }}
+              onClick={() => {
+                setOpen(false);
+                item.onClick();
+              }}
             >
               {item.label}
             </button>

@@ -54,14 +54,28 @@
 
     function _garlandStep(numElem, elem) {
       const nums = numElem.innerHTML;
-      if(nums == 1){elem.className='garland_1';numElem.innerHTML='2'};
-      if(nums == 2){elem.className='garland_2';numElem.innerHTML='3'};
-      if(nums == 3){elem.className='garland_3';numElem.innerHTML='4'};
-      if(nums == 4){elem.className='garland_4';numElem.innerHTML='1'};
+      if (nums == 1) {
+        elem.className='garland_1';
+        numElem.innerHTML='2';
+      }
+      if (nums == 2) {
+        elem.className='garland_2';
+        numElem.innerHTML='3';
+      }
+      if (nums == 3) {
+        elem.className='garland_3';
+        numElem.innerHTML='4';
+      }
+      if (nums == 4) {
+        elem.className='garland_4';
+        numElem.innerHTML='1';
+      }
     }
 
     window.startDecorations = function() {
-      if (!window._decorationsEnabled || window._decorationsActive) return;
+      if (!window._decorationsEnabled || window._decorationsActive) {
+        return;
+      }
       window._decorationsActive = true;
 
       document.getElementById('garland').style.display = '';
@@ -80,23 +94,53 @@
           snowStorm.flakesMaxActive = 50;
           snowStorm.followMouse = false;
           snowStorm.snowCharacter = "\u2022";
-          if (!window._decorationsActive) snowStorm.stop();
+          // Snowstorm only autostarts on window "load", which has already fired when the page
+          // is reached through client-side navigation, so start it explicitly. Its own
+          // autostart becomes a no-op once it has been started.
+          if (_snowExcluded) {
+            return;
+          }
+          snowStorm.start();
+          if (!window._decorationsActive) {
+            snowStorm.stop();
+          }
         };
         document.body.appendChild(_snow);
-      } else if (window.snowStorm) {
-        snowStorm.start();
+      } else if (window.snowStorm && !_snowExcluded) {
+        _resumeSnow();
       }
     };
 
+    // Same rule snowstorm applies to its autostart (excludeMobile)
+    var _snowExcluded = /mobile|opera m(ob|in)/i.test(navigator.userAgent);
+
+    // snowStorm.start() does nothing after stop() (stop freezes it), so undo stop() by hand
+    function _resumeSnow() {
+      var s = window.snowStorm;
+      s.resizeHandler();
+      s.show();
+      s.resume();
+      s.events.add(window, 'scroll', s.scrollHandler);
+      s.events.add(window, 'resize', s.resizeHandler);
+      if (s.freezeonblur) {
+        s.events.add(window, 'blur', s.freeze);
+        s.events.add(window, 'focus', s.resume);
+      }
+    }
+
     window.stopDecorations = function() {
-      if (!window._decorationsActive) return;
+      if (!window._decorationsActive) {
+        return;
+      }
       window._decorationsActive = false;
 
       document.getElementById('garland').style.display = 'none';
       document.querySelector('.garland_image').style.display = 'none';
 
       clearInterval(window._garlandInterval);
-      if (window.snowStorm) snowStorm.stop();
+      if (window.snowStorm) {
+        snowStorm.stop();
+      }
     };
   </script>
   </head>

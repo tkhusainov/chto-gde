@@ -57,7 +57,9 @@ export function UsersPage() {
   }
 
   async function resetPassword(user: UserItem) {
-    if (!window.confirm(`Сбросить пароль пользователю ${user.name}? Старый пароль перестанет работать.`)) {return;}
+    if (!window.confirm(`Сбросить пароль пользователю ${user.name}? Старый пароль перестанет работать.`)) {
+      return;
+    }
     setError(null);
     try {
       const { password } = await apiResetPassword(token, user.id);
@@ -68,7 +70,9 @@ export function UsersPage() {
   }
 
   async function deleteUser(id: string) {
-    if (!window.confirm('Удалить пользователя?')) {return;}
+    if (!window.confirm('Удалить пользователя?')) {
+      return;
+    }
     setDeletingId(id);
     try {
       await apiDeleteUser(token, id);

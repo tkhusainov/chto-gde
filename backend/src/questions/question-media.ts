@@ -4,7 +4,9 @@ import { IMAGE_MAX_BYTES, VIDEO_MAX_BYTES } from '../config/constants';
 // Media is stored as data URLs; measure the decoded payload, not the base64 text
 function mediaBytes(value: string): number {
   const comma = value.startsWith('data:') ? value.indexOf(',') : -1;
-  if (comma === -1) return Buffer.byteLength(value);
+  if (comma === -1) {
+    return Buffer.byteLength(value);
+  }
   const b64 = value.slice(comma + 1);
   const padding = b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0;
   return Math.floor((b64.length * 3) / 4) - padding;
@@ -17,7 +19,9 @@ function check(value: unknown, maxBytes: number, label: string): void {
 }
 
 function checkBlock(block: any, prefix: string): void {
-  if (!block || typeof block !== 'object') return;
+  if (!block || typeof block !== 'object') {
+    return;
+  }
   check(block.image, IMAGE_MAX_BYTES, `${prefix}Изображение`);
   check(block.video, VIDEO_MAX_BYTES, `${prefix}Видео`);
   check(block.answer?.image, IMAGE_MAX_BYTES, `${prefix}Изображение ответа`);
