@@ -1,0 +1,61 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "backend",
+      "type": "shell",
+      "command": "npm run start:dev",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "isBackground": true,
+      "presentation": { "panel": "dedicated", "reveal": "always" },
+      "problemMatcher": {
+        "owner": "backend",
+        "pattern": { "regexp": "^__never__$", "file": 1, "message": 1 },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "Starting compilation in watch mode|File change detected",
+          "endsPattern": "Found \\d+ errors?\\. Watching for file changes"
+        }
+      }
+    },
+    {
+      "label": "frontend",
+      "type": "shell",
+      "command": "npm start",
+      "options": {
+        "cwd": "${workspaceFolder}/frontend",
+        "env": { "BROWSER": "none" }
+      },
+      "isBackground": true,
+      "presentation": { "panel": "dedicated", "reveal": "always" },
+      "problemMatcher": {
+        "owner": "frontend",
+        "pattern": { "regexp": "^__never__$", "file": 1, "message": 1 },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "Starting the development server|Compiling\\.\\.\\.",
+          "endsPattern": "Compiled successfully|Compiled with warnings|Failed to compile|webpack compiled"
+        }
+      }
+    },
+    {
+      "label": "start-all",
+      "dependsOn": ["backend", "frontend"],
+      "problemMatcher": []
+    },
+    {
+      // Скобки в шаблонах pkill нужны, чтобы шаблон не совпал с командной строкой самого shell
+      "label": "stop-all",
+      "type": "shell",
+      "command": "pkill -f '${workspaceFolder}/(backend|frontend)/(node_modules|dist)/'; lsof -ti tcp:3000,3001 -sTCP:LISTEN | xargs kill 2>/dev/null; true",
+      "presentation": { "reveal": "silent" },
+      "problemMatcher": []
+    },
+    {
+      "label": "restart-all",
+      "dependsOrder": "sequence",
+      "dependsOn": ["stop-all", "start-all"],
+      "problemMatcher": []
+    }
+  ]
+}

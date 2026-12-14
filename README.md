@@ -30,6 +30,14 @@ npm start
 
 Запустится на `http://localhost:3000`.
 
+### Через VS Code
+
+В `.vscode/tasks.json` есть задачи (Cmd+Shift+P → Tasks: Run Task). Backend и frontend открываются в отдельных терминалах VS Code:
+
+- `start-all` — запустить backend и frontend
+- `restart-all` — перезапустить
+- `stop-all` — остановить
+
 ---
 
 ## Деплой
