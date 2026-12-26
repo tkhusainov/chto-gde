@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException, UnauthorizedException, ForbiddenException, BadRequestException } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { AppException } from '../common/app-exception';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types, isValidObjectId } from 'mongoose';
 import { Question, QuestionDocument, QUESTION_SORT } from './schemas/question.schema';
@@ -17,7 +18,7 @@ export class QuestionsService {
   async findAll(gameId: string | undefined, requestingUserId: string, requestingUserRole: UserRole): Promise<QuestionDocument[]> {
     if (!gameId) {
       if (requestingUserRole !== UserRole.Admin) {
-        throw new ForbiddenException('Нет доступа');
+        throw new AppException(HttpStatus.FORBIDDEN, 'NO_ACCESS');
       }
       return this.questionModel.find().sort(QUESTION_SORT).exec();
     }
@@ -28,7 +29,7 @@ export class QuestionsService {
   private async findAccessibleQuestion(mongoId: string, requestingUserId: string, requestingUserRole: UserRole): Promise<QuestionDocument> {
     const question = isValidObjectId(mongoId) ? await this.questionModel.findById(mongoId).exec() : null;
     if (!question) {
-      throw new NotFoundException('Вопрос не найден');
+      throw new AppException(HttpStatus.NOT_FOUND, 'QUESTION_NOT_FOUND');
     }
     await this.gamesService.findAccessible(question.gameId!.toString(), requestingUserId, requestingUserRole);
     return question;
@@ -38,7 +39,7 @@ export class QuestionsService {
     const game = await this.gamesService.findAccessible(gameId, requestingUserId, requestingUserRole);
     const count = await this.questionModel.countDocuments({ gameId: game._id });
     if (count >= MAX_QUESTIONS_PER_GAME) {
-      throw new BadRequestException(`Максимум ${MAX_QUESTIONS_PER_GAME} вопросов в игре`);
+      throw new AppException(HttpStatus.BAD_REQUEST, 'MAX_QUESTIONS', { max: MAX_QUESTIONS_PER_GAME });
     }
     validateQuestionMedia(data);
     const order = await this.gamesService.nextQuestionOrder(game._id);
@@ -52,7 +53,7 @@ export class QuestionsService {
     validateQuestionMedia(fields);
     const q = await this.questionModel.findByIdAndUpdate(mongoId, { $set: fields }, { new: true }).exec();
     if (!q) {
-      throw new NotFoundException('Вопрос не найден');
+      throw new AppException(HttpStatus.NOT_FOUND, 'QUESTION_NOT_FOUND');
     }
     return q;
   }
@@ -66,7 +67,7 @@ export class QuestionsService {
       && new Set(ids).size === ids.length
       && ids.every(id => currentIds.has(String(id)));
     if (!valid) {
-      throw new BadRequestException('Список вопросов устарел, обновите страницу');
+      throw new AppException(HttpStatus.BAD_REQUEST, 'QUESTIONS_OUTDATED');
     }
     await this.questionModel.bulkWrite(
       (ids as string[]).map((id, order) => ({
@@ -85,7 +86,7 @@ export class QuestionsService {
     // join validates code+pin; here we validate by gameId+pin
     const game = await this.gamesService.findById(gameId);
     if (game.pin !== pin) {
-      throw new UnauthorizedException('Неверный PIN');
+      throw new AppException(HttpStatus.UNAUTHORIZED, 'INVALID_PIN');
     }
     return this.questionModel.find({ gameId: game._id }).sort(QUESTION_SORT).exec();
   }

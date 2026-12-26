@@ -5,8 +5,10 @@ import { apiGetPlayerQuestions } from '../api/questions';
 import { Question } from '../types';
 import { GameStage } from './GameStage';
 import { useKeepAlive } from '../hooks';
+import { useTranslation } from 'react-i18next';
 
 export function PlayerGamePage() {
+  const { t } = useTranslation();
   const { code, pin } = useParams<{ code: string; pin: string }>();
   useKeepAlive();
 
@@ -46,7 +48,7 @@ export function PlayerGamePage() {
       storageKey={gameId ? `game-progress:player:${gameId}` : undefined}
       onGameEnd={handleGameEnd}
       exitPath="/"
-      exitLabel="На главную"
+      exitLabel={t('play.toHome')}
     />
   );
 }

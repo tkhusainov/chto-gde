@@ -5,8 +5,10 @@ import { apiGetGame } from '../api/games';
 import { apiGetQuestions } from '../api/questions';
 import { Question } from '../types';
 import { GameStage } from './GameStage';
+import { useTranslation } from 'react-i18next';
 
 export function GameView() {
+  const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const token = getToken();
 
@@ -36,7 +38,7 @@ export function GameView() {
       error={error}
       storageKey={`game-progress:host:${id}`}
       exitPath="/games"
-      exitLabel="К списку игр"
+      exitLabel={t('play.toGames')}
     />
   );
 }

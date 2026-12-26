@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Maximize2, X } from 'react-feather';
 import { useHotkeys } from '../hooks';
 import { Button } from './ui';
+import { useTranslation } from 'react-i18next';
 
 type Props = {
   src: string;
@@ -12,8 +13,9 @@ type Props = {
   hotkeyPriority?: number;
 };
 
-// An image with an "Увеличить" button that opens it over the whole screen
+// An image with a zoom button that opens it over the whole screen
 export function ZoomableImage({ src, alt, className, hotkeyPriority = 5 }: Props) {
+  const { t } = useTranslation();
   const [zoomed, setZoomed] = useState(false);
 
   useHotkeys({ KeyZ: () => setZoomed(true) }, { priority: hotkeyPriority, enabled: !zoomed });
@@ -37,14 +39,14 @@ export function ZoomableImage({ src, alt, className, hotkeyPriority = 5 }: Props
     <div className="zoomable-image">
       <img src={src} alt={alt} className={className} onClick={() => setZoomed(true)} />
       <Button variant="game" icon={Maximize2} onClick={() => setZoomed(true)}>
-        Увеличить
+        {t('game.zoom')}
         <kbd>Z</kbd>
       </Button>
       {zoomed && createPortal(
         // modal-overlay pauses the game hotkeys while the picture is open
         <div className="modal-overlay lightbox" onClick={() => setZoomed(false)} role="dialog" aria-modal="true">
           <img src={src} alt={alt} className="lightbox-image" />
-          <button className="lightbox-close" onClick={() => setZoomed(false)} aria-label="Закрыть" autoFocus>
+          <button className="lightbox-close" onClick={() => setZoomed(false)} aria-label={t('common.close')} autoFocus>
             <X size={28} />
           </button>
         </div>,

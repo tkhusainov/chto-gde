@@ -1,0 +1,388 @@
+{
+  "app": {
+    "title": "Что? Где? Когда?"
+  },
+  "common": {
+    "back": "Назад",
+    "save": "Сохранить",
+    "saving": "Сохранение...",
+    "cancel": "Отмена",
+    "confirm": "Подтвердить",
+    "delete": "Удалить",
+    "edit": "Изменить",
+    "close": "Закрыть",
+    "continue": "Продолжить",
+    "start": "Начать",
+    "import": "Импорт",
+    "importing": "Импорт...",
+    "actions": "Действия",
+    "more": "Ещё",
+    "moreActions": "Ещё действия",
+    "preview": "Предпросмотр",
+    "loading": "Загрузка...",
+    "error": "Ошибка",
+    "copy": "Копировать"
+  },
+  "enums": {
+    "questionType": {
+      "text": "Текст",
+      "image": "Изображение",
+      "video": "Видео",
+      "black-box": "Чёрный ящик",
+      "blitz": "Блиц"
+    },
+    "answerType": {
+      "text": "Текст",
+      "image": "Изображение",
+      "video": "Видео"
+    },
+    "role": {
+      "admin": "Администратор",
+      "editor": "Редактор"
+    }
+  },
+  "nav": {
+    "games": "Игры",
+    "users": "Пользователи",
+    "changePassword": "Сменить пароль",
+    "logout": "Выйти"
+  },
+  "serverStatus": {
+    "loading": "Подключение к серверу...",
+    "ok": "Сервер доступен",
+    "error": "Сервер недоступен",
+    "starting": "Запуск сервера... ({{attempt}})"
+  },
+  "home": {
+    "play": "Играть",
+    "login": "Войти"
+  },
+  "auth": {
+    "email": "Email",
+    "password": "Пароль",
+    "name": "Имя",
+    "repeatPassword": "Повторите пароль",
+    "passwordsMismatch": "Пароли не совпадают",
+    "passwordTooShort": "Пароль должен быть не короче {{min}} символов",
+    "login": {
+      "title": "Вход",
+      "submit": "Войти",
+      "submitting": "Вход...",
+      "forgotHint": "Забыли пароль? Попросите администратора сбросить его — он выдаст вам новый.",
+      "noAccount": "Нет аккаунта?",
+      "register": "Зарегистрироваться"
+    },
+    "register": {
+      "title": "Регистрация",
+      "submit": "Зарегистрироваться",
+      "submitting": "Регистрация...",
+      "haveAccount": "Уже есть аккаунт?",
+      "login": "Войти",
+      "success": "Регистрация прошла успешно, теперь войдите"
+    },
+    "changePassword": {
+      "title": "Смена пароля",
+      "current": "Текущий пароль",
+      "new": "Новый пароль",
+      "repeat": "Повторите новый пароль",
+      "mismatch": "Новые пароли не совпадают",
+      "submit": "Сменить пароль",
+      "success": "Пароль изменён"
+    }
+  },
+  "games": {
+    "title": "Игры",
+    "newNamePlaceholder": "Название новой игры",
+    "add": "Добавить",
+    "creating": "Создание...",
+    "search": "Поиск по названию",
+    "nothingFound": "Ничего не найдено по запросу «{{query}}»",
+    "empty": {
+      "title": "Игр пока нет",
+      "text": "Создайте первую игру или импортируйте её из файла экспорта.",
+      "action": "Создать первую игру"
+    },
+    "columns": {
+      "name": "Название",
+      "owner": "Владелец",
+      "questions": "Вопросов",
+      "code": "Code",
+      "pin": "Pin",
+      "played": "Сыграно",
+      "lastPlayed": "Последняя игра"
+    },
+    "openQuestions": "Открыть вопросы",
+    "launch": "Запустить",
+    "addQuestionsFirst": "Сначала добавьте вопросы",
+    "menu": {
+      "questions": "Вопросы",
+      "playerLink": "Ссылка для игроков",
+      "rename": "Изменить название",
+      "export": "Экспорт"
+    },
+    "renamed": "Название сохранено",
+    "created": "Игра «{{name}}» создана",
+    "deleted": "Игра «{{name}}» удалена",
+    "exported": "Файл экспорта сохранён",
+    "imported": "Игра импортирована",
+    "deleteConfirm": {
+      "title": "Удалить игру?",
+      "message": "Игра «{{name}}» будет удалена без возможности восстановления.",
+      "messageWithQuestions": "Игра «{{name}}» и все её вопросы ({{questions}}) будут удалены без возможности восстановления. Если вопросы могут пригодиться, сначала сделайте экспорт."
+    }
+  },
+  "playerLink": {
+    "title": "Ссылка для игроков — {{name}}",
+    "copy": "Скопировать ссылку",
+    "copied": "Ссылка скопирована",
+    "copyFailed": "Не удалось скопировать, выделите ссылку вручную",
+    "qrTitle": "QR-код для входа в игру",
+    "codeAndPin": "Код <strong>{{code}}</strong> · PIN <strong>{{pin}}</strong>"
+  },
+  "questions": {
+    "title": "Вопросы",
+    "titleWithGame": "Вопросы — {{name}}",
+    "fallbackTitle": "Вопрос",
+    "launchGame": "Запустить игру",
+    "add": "Добавить вопрос",
+    "import": "Импорт вопросов",
+    "importHint": "Добавить вопросы из файла экспорта игры",
+    "imported": "Импортировано вопросов: {{imported}}",
+    "filterByType": "Фильтр по типу",
+    "allTypes": "Все типы",
+    "filterHint": "Чтобы менять порядок вопросов, сбросьте фильтр.",
+    "empty": {
+      "title": "В игре пока нет вопросов",
+      "text": "Добавьте вопрос вручную или импортируйте вопросы из файла экспорта другой игры.",
+      "action": "Добавить первый вопрос"
+    },
+    "noneOfType": "Вопросов этого типа нет",
+    "columns": {
+      "order": "Порядок",
+      "number": "№",
+      "type": "Тип",
+      "author": "Автор",
+      "header": "Заголовок",
+      "question": "Вопрос"
+    },
+    "dragHint": "Перетащите, чтобы поменять порядок (или ↑/↓)",
+    "moveLabel": "Переместить вопрос {{number}}: стрелки вверх и вниз",
+    "deleted": "Вопрос удалён",
+    "deleteConfirm": {
+      "title": "Удалить вопрос?",
+      "message": "Вопрос №{{number}} «{{title}}» будет удалён без возможности восстановления."
+    }
+  },
+  "questionEdit": {
+    "titleNew": "Новый вопрос",
+    "titleEdit": "Редактирование вопроса",
+    "titleWithNumber": "{{title}} #{{number}}",
+    "notFound": "Вопрос не найден",
+    "added": "Вопрос добавлен",
+    "saved": "Вопрос сохранён",
+    "unsaved": "Есть несохранённые изменения",
+    "leaveConfirm": {
+      "title": "Уйти без сохранения?",
+      "message": "Изменения в вопросе будут потеряны.",
+      "leave": "Уйти",
+      "stay": "Остаться"
+    },
+    "fileTooLarge": "{{label}} не должно превышать {{maxMb}} МБ",
+    "type": "Тип",
+    "authorName": "Имя автора",
+    "authorNamePlaceholder": "Иван Иванов",
+    "authorPhoto": "Фото автора",
+    "deletePhoto": "Удалить фото",
+    "header": "Заголовок",
+    "questionImage": "Фото вопроса",
+    "questionVideo": "Видео вопроса",
+    "question": "Вопрос",
+    "answerType": "Тип ответа",
+    "answer": "Ответ",
+    "answerImage": "Фото ответа",
+    "answerVideo": "Видео ответа",
+    "blitz": {
+      "type": "Тип подвопроса {{number}}",
+      "answerType": "Тип ответа {{number}}",
+      "question": "Подвопрос {{number}}",
+      "questionPlaceholder": "Текст вопроса",
+      "image": "Фото подвопроса {{number}}",
+      "video": "Видео подвопроса {{number}}",
+      "answer": "Ответ {{number}}",
+      "answerPlaceholder": "Текст ответа",
+      "answerImage": "Фото ответа {{number}}",
+      "answerVideo": "Видео ответа {{number}}"
+    }
+  },
+  "users": {
+    "title": "Пользователи",
+    "columns": {
+      "name": "Имя",
+      "email": "Email",
+      "role": "Роль"
+    },
+    "cannotChangeOwnRole": "Нельзя менять роль самому себе",
+    "resetPassword": "Сбросить пароль",
+    "saved": "Пользователь сохранён",
+    "deleted": "Пользователь {{name}} удалён",
+    "passwordCopied": "Пароль скопирован",
+    "copyFailed": "Не удалось скопировать, выделите пароль вручную",
+    "newPassword": "Новый пароль для {{name}}: <code>{{password}}</code> — передайте его пользователю, повторно он показан не будет.",
+    "resetConfirm": {
+      "title": "Сбросить пароль?",
+      "message": "Пользователь {{name}} получит новый пароль, старый перестанет работать."
+    },
+    "deleteConfirm": {
+      "title": "Удалить пользователя?",
+      "message": "{{name}} ({{email}}) больше не сможет войти. Это действие нельзя отменить."
+    }
+  },
+  "play": {
+    "title": "Войти в игру",
+    "code": "Код игры",
+    "submit": "Войти в игру",
+    "searching": "Поиск...",
+    "pasteHint": "Код и PIN игры можно вставить одной строкой или ссылкой.",
+    "toHome": "На главную",
+    "toGames": "К списку игр"
+  },
+  "game": {
+    "exitConfirm": {
+      "title": "Выйти из игры?",
+      "message": "Счёт сохранится в этой вкладке: если вернуться в игру, она продолжится с того же места.",
+      "confirm": "Выйти"
+    },
+    "hotkeys": "Горячие клавиши",
+    "hotkeysHint": "Горячие клавиши (?)",
+    "fullscreen": "На весь экран",
+    "fullscreenHint": "На весь экран (F)",
+    "exitFullscreen": "Выйти из полноэкранного режима",
+    "exitFullscreenHint": "Выйти из полноэкранного режима (F)",
+    "musicPause": "Музыкальная пауза",
+    "win": "Знатоки победили!!!",
+    "lose": "Знатоки проиграли!!!",
+    "undoLast": "Отменить последний ответ",
+    "undo": "Отменить",
+    "playAgain": "Сыграть заново",
+    "noQuestions": "В этой игре пока нет вопросов",
+    "experts": "ЗНАТОКИ",
+    "viewers": "ТЕЛЕЗРИТЕЛИ",
+    "questionNumber": "Вопрос #{{number}}",
+    "openEnvelope": "Открыть конверт",
+    "pause": "Пауза",
+    "spin": "Вращать",
+    "stop": "Остановить",
+    "showAnswer": "Показать ответ",
+    "hideAnswer": "Скрыть ответ",
+    "correct": "Ответили правильно",
+    "wrong": "Ошибка",
+    "answer": "Ответ",
+    "questionImage": "Изображение к вопросу",
+    "subQuestionImage": "Изображение к подвопросу",
+    "unknownQuestionType": "Неопознанный тип вопроса",
+    "zoom": "Увеличить",
+    "music": "Музыка",
+    "musicOff": "Выключить музыку",
+    "closePreview": "Закрыть предпросмотр"
+  },
+  "timer": {
+    "seconds": "{{seconds}} сек",
+    "start": "Старт",
+    "pause": "Пауза",
+    "resume": "Продолжить",
+    "reset": "Сбросить",
+    "space": "Пробел"
+  },
+  "hotkeys": {
+    "spin": "Вращать / остановить волчок",
+    "openEnvelope": "Открыть конверт / продолжить",
+    "timer": "Старт / пауза таймера",
+    "resetTimer": "Сбросить таймер",
+    "toggleAnswer": "Показать / скрыть ответ",
+    "correct": "Ответили правильно",
+    "wrong": "Ошибка",
+    "zoom": "Увеличить картинку",
+    "undo": "Отменить последний ответ",
+    "musicPause": "Музыкальная пауза",
+    "fullscreen": "Полноэкранный режим",
+    "selectQuestion": "Выбрать вопрос вручную",
+    "help": "Эта подсказка",
+    "closeWindow": "Закрыть окно",
+    "keySpace": "Пробел"
+  },
+  "errors": {
+    "sessionExpired": "Сессия истекла, войдите заново",
+    "payloadTooLarge": "Слишком большой объём данных",
+    "register": "Ошибка регистрации",
+    "login": "Неверный email или пароль",
+    "changePassword": "Ошибка смены пароля",
+    "loadGame": "Ошибка загрузки игры",
+    "loadGames": "Ошибка загрузки игр",
+    "createGame": "Ошибка создания игры",
+    "updateGame": "Ошибка обновления игры",
+    "joinGame": "Ошибка входа в игру",
+    "deleteGame": "Ошибка удаления игры",
+    "exportGame": "Ошибка экспорта игры",
+    "importGame": "Ошибка импорта игры",
+    "importQuestions": "Ошибка импорта вопросов",
+    "importFileTooLarge": "Файл импорта не должен превышать {{maxMb}} МБ",
+    "importFileInvalid": "Файл повреждён или не является JSON",
+    "loadQuestions": "Ошибка загрузки вопросов",
+    "createQuestion": "Ошибка создания вопроса",
+    "updateQuestion": "Ошибка обновления вопроса",
+    "reorderQuestions": "Ошибка изменения порядка",
+    "deleteQuestion": "Ошибка удаления вопроса",
+    "loadUsers": "Ошибка загрузки пользователей",
+    "updateUser": "Ошибка обновления",
+    "resetPassword": "Ошибка сброса пароля",
+    "deleteUser": "Ошибка удаления"
+  },
+  "serverErrors": {
+    "INVALID_CREDENTIALS": "Неверный email или пароль",
+    "ADMIN_ONLY": "Доступно только администратору",
+    "EMAIL_TAKEN": "Пользователь с таким email уже существует",
+    "MAX_USERS": "Максимум {{max}} пользователей",
+    "CANNOT_DEMOTE_SELF": "Нельзя снять роль администратора с самого себя",
+    "CANNOT_DELETE_SELF": "Нельзя удалить самого себя",
+    "USER_NOT_FOUND": "Пользователь не найден",
+    "WRONG_CURRENT_PASSWORD": "Текущий пароль указан неверно",
+    "NO_ACCESS": "Нет доступа",
+    "GAME_NO_ACCESS": "Нет доступа к этой игре",
+    "GAME_NOT_FOUND": "Игра не найдена",
+    "GAME_NAME_REQUIRED": "Укажите название игры",
+    "GAME_NAME_TAKEN": "Игра с таким названием уже существует",
+    "MAX_GAMES": "Максимум {{max}} игр на пользователя",
+    "INVALID_PIN": "Неверный PIN",
+    "QUESTION_NOT_FOUND": "Вопрос не найден",
+    "MAX_QUESTIONS": "Максимум {{max}} вопросов в игре",
+    "QUESTIONS_OUTDATED": "Список вопросов устарел, обновите страницу",
+    "MEDIA_TOO_LARGE": "{{field}} не должно превышать {{maxMb}} МБ",
+    "NOT_EXPORT_FILE": "Файл не является экспортом игры",
+    "UNSUPPORTED_FILE_VERSION": "Неподдерживаемая версия файла: {{version}}",
+    "NO_QUESTIONS_IN_FILE": "В файле нет списка вопросов",
+    "NO_GAME_NAME_IN_FILE": "В файле нет названия игры",
+    "UNKNOWN_QUESTION_TYPE": "неизвестный тип",
+    "IMPORT_TOO_MANY_QUESTIONS": "Максимум {{max}} вопросов в игре, в файле {{inFile}}",
+    "IMPORT_QUESTIONS_LIMIT": "Максимум {{max}} вопросов в игре: сейчас {{existing}}, в файле {{inFile}}",
+    "IMPORT_FAILED": "Не удалось импортировать вопросы: {{details}}",
+    "INVALID_EMAIL": "Некорректный email",
+    "INVALID_NAME": "Некорректное имя",
+    "NAME_REQUIRED": "Укажите имя",
+    "PASSWORD_REQUIRED": "Укажите пароль",
+    "CURRENT_PASSWORD_REQUIRED": "Укажите текущий пароль",
+    "NEW_PASSWORD_REQUIRED": "Укажите новый пароль",
+    "PASSWORD_TOO_SHORT": "Пароль должен быть не короче 6 символов",
+    "UNKNOWN_ROLE": "Неизвестная роль"
+  },
+  "serverErrorContext": {
+    "question": "Вопрос {{number}}: ",
+    "subQuestion": "Подвопрос {{number}}: "
+  },
+  "mediaFields": {
+    "image": "Изображение",
+    "video": "Видео",
+    "answerImage": "Изображение ответа",
+    "answerVideo": "Видео ответа",
+    "authorPhoto": "Фото автора"
+  }
+}

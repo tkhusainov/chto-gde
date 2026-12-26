@@ -1,4 +1,5 @@
 import { ServerStatus as Status } from '../hooks';
+import { useTranslation } from 'react-i18next';
 
 type Props = {
   status: Status;
@@ -7,17 +8,12 @@ type Props = {
   hideWhenOk?: boolean;
 };
 
-const LABELS: Record<Status, string> = {
-  loading: 'Подключение к серверу...',
-  ok: 'Сервер доступен',
-  error: 'Сервер недоступен',
-};
-
 export function ServerStatus({ status, attempt = 0, hideWhenOk = false }: Props) {
+  const { t } = useTranslation();
   if (hideWhenOk && status === 'ok') {
     return null;
   }
-  const label = status === 'loading' && attempt > 1 ? `Запуск сервера... (${attempt})` : LABELS[status];
+  const label = status === 'loading' && attempt > 1 ? t('serverStatus.starting', { attempt }) : t(`serverStatus.${status}`);
   return (
     <div className={`health-status health-status--${status}`} role="status" title={label}>
       <span className="health-dot" aria-hidden="true" />

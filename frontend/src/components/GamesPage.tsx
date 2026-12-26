@@ -10,6 +10,7 @@ import { ActionsMenu } from './ActionsMenu';
 import { PlayerLinkModal } from './PlayerLinkModal';
 import { Button, EmptyState, TableSkeleton, useConfirm, useToast } from './ui';
 import { useDocumentTitle } from '../hooks';
+import { useTranslation } from 'react-i18next';
 
 function downloadJson(data: unknown, fileName: string) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
@@ -24,7 +25,8 @@ export function GamesPage() {
   const navigate = useNavigate();
   const confirm = useConfirm();
   const toast = useToast();
-  useDocumentTitle('Игры');
+  const { t, i18n } = useTranslation();
+  useDocumentTitle(t('games.title'));
 
   const [games, setGames] = useState<GameItem[]>([]);
   const [usersMap, setUsersMap] = useState<Record<string, string>>({});
@@ -79,7 +81,7 @@ export function GamesPage() {
       // The update response has no question count, keep the one we have
       setGames(prev => prev.map(g => (g.id === id ? { ...updated, questionCount: g.questionCount } : g)));
       setEditingId(null);
-      toast.success('Название сохранено');
+      toast.success(t('games.renamed'));
     } catch (e: any) {
       toast.error(e.message);
     } finally {
@@ -90,14 +92,11 @@ export function GamesPage() {
   async function deleteGame(game: GameItem) {
     const count = game.questionCount ?? 0;
     const ok = await confirm({
-      title: 'Удалить игру?',
-      message: (
-        <>
-          Игра «{game.name}»{count > 0 ? ` и все её вопросы (${count})` : ''} будут удалены без возможности восстановления.
-          {count > 0 && ' Если вопросы могут пригодиться, сначала сделайте экспорт.'}
-        </>
-      ),
-      confirmLabel: 'Удалить',
+      title: t('games.deleteConfirm.title'),
+      message: count > 0
+        ? t('games.deleteConfirm.messageWithQuestions', { name: game.name, questions: count })
+        : t('games.deleteConfirm.message', { name: game.name }),
+      confirmLabel: t('common.delete'),
       danger: true,
     });
     if (!ok) {
@@ -107,7 +106,7 @@ export function GamesPage() {
     try {
       await apiDeleteGame(token, game.id);
       setGames(prev => prev.filter(g => g.id !== game.id));
-      toast.success(`Игра «${game.name}» удалена`);
+      toast.success(t('games.deleted', { name: game.name }));
     } catch (e: any) {
       toast.error(e.message);
     } finally {
@@ -124,7 +123,7 @@ export function GamesPage() {
       const created = await apiCreateGame(token, newName.trim());
       setGames(prev => [...prev, { ...created, questionCount: 0 }]);
       setNewName('');
-      toast.success(`Игра «${created.name}» создана`);
+      toast.success(t('games.created', { name: created.name }));
     } catch (e: any) {
       toast.error(e.message);
     } finally {
@@ -138,7 +137,7 @@ export function GamesPage() {
       const data = await apiExportGame(token, game.id);
       const safeName = game.name.replace(/[\\/:*?"<>|]+/g, '_').trim() || 'game';
       downloadJson(data, `${safeName}.chgk.json`);
-      toast.success('Файл экспорта сохранён');
+      toast.success(t('games.exported'));
     } catch (e: any) {
       toast.error(e.message);
     } finally {
@@ -157,7 +156,7 @@ export function GamesPage() {
       await apiImportGame(token, await readGameFile(file));
       // Reload to get the question count of the imported game
       setGames(await apiGetGames(token));
-      toast.success('Игра импортирована');
+      toast.success(t('games.imported'));
     } catch (e: any) {
       toast.error(e.message);
     } finally {
@@ -167,22 +166,22 @@ export function GamesPage() {
 
   return (
     <div className="page-content">
-      <h2 className="page-title">Игры</h2>
+      <h2 className="page-title">{t('games.title')}</h2>
 
       <div className="games-create-row">
         <input
           ref={createInputRef}
           className="users-input games-create-input"
-          placeholder="Название новой игры"
+          placeholder={t('games.newNamePlaceholder')}
           value={newName}
           onChange={e => setNewName(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && createGame()}
         />
         <Button variant="primary" icon={Plus} onClick={createGame} disabled={creating || !newName.trim()}>
-          {creating ? 'Создание...' : 'Добавить'}
+          {creating ? t('games.creating') : t('games.add')}
         </Button>
         <Button icon={Upload} onClick={() => importInputRef.current?.click()} disabled={importing}>
-          {importing ? 'Импорт...' : 'Импорт'}
+          {importing ? t('common.importing') : t('common.import')}
         </Button>
         <input
           ref={importInputRef}
@@ -199,10 +198,10 @@ export function GamesPage() {
             <Search size={14} aria-hidden="true" />
             <input
               className="users-input"
-              placeholder="Поиск по названию"
+              placeholder={t('games.search')}
               value={search}
               onChange={e => setSearch(e.target.value)}
-              aria-label="Поиск по названию"
+              aria-label={t('games.search')}
             />
           </div>
         </div>
@@ -213,29 +212,29 @@ export function GamesPage() {
       ) : !loading && games.length === 0 ? (
         <EmptyState
           icon={Grid}
-          title="Игр пока нет"
-          text="Создайте первую игру или импортируйте её из файла экспорта."
-          action={<Button variant="primary" size="md" icon={Plus} onClick={() => createInputRef.current?.focus()}>Создать первую игру</Button>}
+          title={t('games.empty.title')}
+          text={t('games.empty.text')}
+          action={<Button variant="primary" size="md" icon={Plus} onClick={() => createInputRef.current?.focus()}>{t('games.empty.action')}</Button>}
         />
       ) : (
         <table className="users-table responsive-table">
           <thead>
             <tr>
-              <th>Название</th>
-              {isAdmin && <th>Владелец</th>}
-              <th>Вопросов</th>
-              <th>Code</th>
-              <th>Pin</th>
-              <th>Сыграно</th>
-              <th>Последняя игра</th>
-              <th>Действия</th>
+              <th>{t('games.columns.name')}</th>
+              {isAdmin && <th>{t('games.columns.owner')}</th>}
+              <th>{t('games.columns.questions')}</th>
+              <th>{t('games.columns.code')}</th>
+              <th>{t('games.columns.pin')}</th>
+              <th>{t('games.columns.played')}</th>
+              <th>{t('games.columns.lastPlayed')}</th>
+              <th>{t('common.actions')}</th>
             </tr>
           </thead>
           {loading ? <TableSkeleton columns={columnCount} /> : (
             <tbody>
               {visibleGames.map(game => (
                 <tr key={game.id}>
-                  <td data-label="Название">
+                  <td data-label={t('games.columns.name')}>
                     {editingId === game.id ? (
                       <input
                         className="users-input"
@@ -251,25 +250,25 @@ export function GamesPage() {
                         autoFocus
                       />
                     ) : (
-                      <button className="link-btn" onClick={() => navigate(`/games/${game.id}/questions`)} title="Открыть вопросы">
+                      <button className="link-btn" onClick={() => navigate(`/games/${game.id}/questions`)} title={t('games.openQuestions')}>
                         {game.name}
                       </button>
                     )}
                   </td>
-                  {isAdmin && <td data-label="Владелец">{game.userId ? usersMap[game.userId] ?? '—' : '—'}</td>}
-                  <td data-label="Вопросов">{game.questionCount ?? '—'}</td>
-                  <td data-label="Code">{game.code}</td>
-                  <td data-label="Pin">{game.pin}</td>
-                  <td data-label="Сыграно">{game.playCount ?? 0}</td>
-                  <td data-label="Последняя игра">{game.lastPlayedAt ? new Date(game.lastPlayedAt).toLocaleDateString('ru-RU') : '—'}</td>
+                  {isAdmin && <td data-label={t('games.columns.owner')}>{game.userId ? usersMap[game.userId] ?? '—' : '—'}</td>}
+                  <td data-label={t('games.columns.questions')}>{game.questionCount ?? '—'}</td>
+                  <td data-label={t('games.columns.code')}>{game.code}</td>
+                  <td data-label={t('games.columns.pin')}>{game.pin}</td>
+                  <td data-label={t('games.columns.played')}>{game.playCount ?? 0}</td>
+                  <td data-label={t('games.columns.lastPlayed')}>{game.lastPlayedAt ? new Date(game.lastPlayedAt).toLocaleDateString(i18n.language) : '—'}</td>
                   <td className="users-actions">
                     {editingId === game.id ? (
                       <>
                         <Button variant="primary" icon={Check} onClick={() => saveEdit(game.id)} disabled={saving || !editName.trim()}>
-                          Сохранить
+                          {t('common.save')}
                         </Button>
                         <Button variant="ghost" icon={X} onClick={() => setEditingId(null)}>
-                          Отмена
+                          {t('common.cancel')}
                         </Button>
                       </>
                     ) : (
@@ -279,18 +278,18 @@ export function GamesPage() {
                           icon={Play}
                           onClick={() => navigate(`/games/${game.id}`)}
                           disabled={game.questionCount === 0}
-                          title={game.questionCount === 0 ? 'Сначала добавьте вопросы' : undefined}
+                          title={game.questionCount === 0 ? t('games.addQuestionsFirst') : undefined}
                         >
-                          Запустить
+                          {t('games.launch')}
                         </Button>
                         <ActionsMenu
                           items={[
-                            { label: 'Вопросы', icon: List, onClick: () => navigate(`/games/${game.id}/questions`) },
-                            { label: 'Ссылка для игроков', icon: Link2, onClick: () => setLinkGame(game) },
-                            { label: 'Изменить название', icon: Edit2, onClick: () => startEdit(game) },
-                            { label: 'Экспорт', icon: Download, onClick: () => exportGame(game), disabled: exportingId === game.id },
+                            { label: t('games.menu.questions'), icon: List, onClick: () => navigate(`/games/${game.id}/questions`) },
+                            { label: t('games.menu.playerLink'), icon: Link2, onClick: () => setLinkGame(game) },
+                            { label: t('games.menu.rename'), icon: Edit2, onClick: () => startEdit(game) },
+                            { label: t('games.menu.export'), icon: Download, onClick: () => exportGame(game), disabled: exportingId === game.id },
                             'divider',
-                            { label: 'Удалить', icon: Trash2, onClick: () => deleteGame(game), danger: true, disabled: deletingId === game.id },
+                            { label: t('common.delete'), icon: Trash2, onClick: () => deleteGame(game), danger: true, disabled: deletingId === game.id },
                           ]}
                         />
                       </>
@@ -301,7 +300,7 @@ export function GamesPage() {
               {visibleGames.length === 0 && (
                 <tr>
                   <td colSpan={columnCount} className="table-empty">
-                    Ничего не найдено по запросу «{search}»
+                    {t('games.nothingFound', { query: search })}
                   </td>
                 </tr>
               )}

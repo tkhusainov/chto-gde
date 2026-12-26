@@ -4,6 +4,7 @@ import { Question, SubQuestion } from "../types";
 import { BlitzSubView } from "./BlitzSubView";
 import { Button } from "./ui";
 import { useHotkeys } from "../hooks";
+import { useTranslation } from 'react-i18next';
 
 type Props = {
     question: Question;
@@ -11,6 +12,7 @@ type Props = {
 }
 
 export const BlitzView: React.FC<Props> = ({question, onAnswer}) => {
+    const { t } = useTranslation();
     const [selectedSubQuestionIndex, setSelectedSubQuestionIndex] = useState(-1);
 
     const selectedSubQuestion: SubQuestion | undefined = question.subQuestions?.[selectedSubQuestionIndex];
@@ -37,7 +39,7 @@ export const BlitzView: React.FC<Props> = ({question, onAnswer}) => {
             <p>{question.description}</p>
 
             <Button variant="game" icon={Play} onClick={start}>
-                Начать
+                {t('common.start')}
                 <kbd>Enter</kbd>
             </Button>
 

@@ -1,15 +1,16 @@
 import { IsString, MinLength, IsEmail, IsNotEmpty } from 'class-validator';
+import { validationMessage as v } from '../../common/app-exception';
 
 // No role here: everyone who signs up is an editor, roles are granted by an admin
 export class RegisterDto {
-  @IsString({ message: 'Укажите имя' })
-  @IsNotEmpty({ message: 'Укажите имя' })
+  @IsString(v('NAME_REQUIRED'))
+  @IsNotEmpty(v('NAME_REQUIRED'))
   name: string;
 
-  @IsEmail({}, { message: 'Некорректный email' })
+  @IsEmail({}, v('INVALID_EMAIL'))
   email: string;
 
-  @IsString({ message: 'Укажите пароль' })
-  @MinLength(6, { message: 'Пароль должен быть не короче 6 символов' })
+  @IsString(v('PASSWORD_REQUIRED'))
+  @MinLength(6, v('PASSWORD_TOO_SHORT'))
   password: string;
 }

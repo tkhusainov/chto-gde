@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Check, Copy, Edit2, Key, Trash2, X } from 'react-feather';
 import { loadSession } from '../api/auth';
-import { UserRole, ROLE_LABELS } from '../enums';
+import { UserRole, roleLabel } from '../enums';
 import { UserItem } from '../types';
 import { apiGetUsers, apiUpdateUser, apiDeleteUser, apiResetPassword } from '../api/users';
 import { ActionsMenu } from './ActionsMenu';
 import { copyText } from './PlayerLinkModal';
 import { Button, TableSkeleton, useConfirm, useToast } from './ui';
 import { useDocumentTitle } from '../hooks';
+import { Trans, useTranslation } from 'react-i18next';
 
 const ALL_ROLES = Object.values(UserRole);
 
@@ -20,7 +21,8 @@ interface EditState {
 export function UsersPage() {
   const confirm = useConfirm();
   const toast = useToast();
-  useDocumentTitle('Пользователи');
+  const { t } = useTranslation();
+  useDocumentTitle(t('users.title'));
 
   const [users, setUsers] = useState<UserItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -57,7 +59,7 @@ export function UsersPage() {
       const updated = await apiUpdateUser(token, id, editState);
       setUsers(prev => prev.map(u => (u.id === id ? updated : u)));
       setEditingId(null);
-      toast.success('Пользователь сохранён');
+      toast.success(t('users.saved'));
     } catch (e: any) {
       toast.error(e.message);
     } finally {
@@ -67,9 +69,9 @@ export function UsersPage() {
 
   async function resetPassword(user: UserItem) {
     const ok = await confirm({
-      title: 'Сбросить пароль?',
-      message: `Пользователь ${user.name} получит новый пароль, старый перестанет работать.`,
-      confirmLabel: 'Сбросить пароль',
+      title: t('users.resetConfirm.title'),
+      message: t('users.resetConfirm.message', { name: user.name }),
+      confirmLabel: t('users.resetPassword'),
       danger: true,
     });
     if (!ok) {
@@ -85,9 +87,9 @@ export function UsersPage() {
 
   async function deleteUser(user: UserItem) {
     const ok = await confirm({
-      title: 'Удалить пользователя?',
-      message: `${user.name} (${user.email}) больше не сможет войти. Это действие нельзя отменить.`,
-      confirmLabel: 'Удалить',
+      title: t('users.deleteConfirm.title'),
+      message: t('users.deleteConfirm.message', { name: user.name, email: user.email }),
+      confirmLabel: t('common.delete'),
       danger: true,
     });
     if (!ok) {
@@ -97,7 +99,7 @@ export function UsersPage() {
     try {
       await apiDeleteUser(token, user.id);
       setUsers(prev => prev.filter(u => u.id !== user.id));
-      toast.success(`Пользователь ${user.name} удалён`);
+      toast.success(t('users.deleted', { name: user.name }));
     } catch (e: any) {
       toast.error(e.message);
     } finally {
@@ -107,27 +109,30 @@ export function UsersPage() {
 
   async function copyPassword(password: string) {
     if (await copyText(password)) {
-      toast.success('Пароль скопирован');
+      toast.success(t('users.passwordCopied'));
     } else {
-      toast.error('Не удалось скопировать, выделите пароль вручную');
+      toast.error(t('users.copyFailed'));
     }
   }
 
   return (
     <div className="page-content">
-      <h2 className="page-title">Пользователи</h2>
+      <h2 className="page-title">{t('users.title')}</h2>
 
       {resetResult && (
         <div className="users-notice">
           <span>
-            Новый пароль для {resetResult.name}: <code className="users-password">{resetResult.password}</code>
-            {' '}— передайте его пользователю, повторно он показан не будет.
+            <Trans
+              i18nKey="users.newPassword"
+              values={{ name: resetResult.name, password: resetResult.password }}
+              components={{ code: <code className="users-password" /> }}
+            />
           </span>
           <Button icon={Copy} onClick={() => copyPassword(resetResult.password)}>
-            Копировать
+            {t('common.copy')}
           </Button>
           <Button variant="ghost" icon={X} onClick={() => setResetResult(null)}>
-            Закрыть
+            {t('common.close')}
           </Button>
         </div>
       )}
@@ -138,10 +143,10 @@ export function UsersPage() {
         <table className="users-table responsive-table">
           <thead>
             <tr>
-              <th>Имя</th>
-              <th>Email</th>
-              <th>Роль</th>
-              <th>Действия</th>
+              <th>{t('users.columns.name')}</th>
+              <th>{t('users.columns.email')}</th>
+              <th>{t('users.columns.role')}</th>
+              <th>{t('common.actions')}</th>
             </tr>
           </thead>
           {loading ? <TableSkeleton columns={4} /> : (
@@ -150,7 +155,7 @@ export function UsersPage() {
                 <tr key={user.id}>
                   {editingId === user.id ? (
                     <>
-                      <td data-label="Имя">
+                      <td data-label={t('users.columns.name')}>
                         <input
                           className="users-input"
                           value={editState.name}
@@ -159,7 +164,7 @@ export function UsersPage() {
                           autoFocus
                         />
                       </td>
-                      <td data-label="Email">
+                      <td data-label={t('users.columns.email')}>
                         <input
                           className="users-input"
                           value={editState.email}
@@ -167,47 +172,47 @@ export function UsersPage() {
                           onKeyDown={e => e.key === 'Escape' && cancelEdit()}
                         />
                       </td>
-                      <td data-label="Роль">
+                      <td data-label={t('users.columns.role')}>
                         <select
                           className="users-select"
                           value={editState.role}
                           disabled={user.id === currentUserId}
-                          title={user.id === currentUserId ? 'Нельзя менять роль самому себе' : undefined}
+                          title={user.id === currentUserId ? t('users.cannotChangeOwnRole') : undefined}
                           onChange={e => setEditState(s => ({ ...s, role: e.target.value as UserRole }))}
                         >
                           {ALL_ROLES.map(r => (
-                            <option key={r} value={r}>{ROLE_LABELS[r]}</option>
+                            <option key={r} value={r}>{roleLabel(r)}</option>
                           ))}
                         </select>
                       </td>
                       <td className="users-actions">
                         <Button variant="primary" icon={Check} onClick={() => saveEdit(user.id)} disabled={saving}>
-                          Сохранить
+                          {t('common.save')}
                         </Button>
                         <Button variant="ghost" icon={X} onClick={cancelEdit}>
-                          Отмена
+                          {t('common.cancel')}
                         </Button>
                       </td>
                     </>
                   ) : (
                     <>
-                      <td data-label="Имя">{user.name}</td>
-                      <td data-label="Email">{user.email}</td>
-                      <td data-label="Роль">
+                      <td data-label={t('users.columns.name')}>{user.name}</td>
+                      <td data-label={t('users.columns.email')}>{user.email}</td>
+                      <td data-label={t('users.columns.role')}>
                         <span className={`users-role users-role-${user.role}`}>
-                          {ROLE_LABELS[user.role] ?? user.role}
+                          {roleLabel(user.role)}
                         </span>
                       </td>
                       <td className="users-actions">
                         <Button icon={Edit2} onClick={() => startEdit(user)}>
-                          Изменить
+                          {t('common.edit')}
                         </Button>
                         <ActionsMenu
                           items={[
-                            { label: 'Сбросить пароль', icon: Key, onClick: () => resetPassword(user) },
+                            { label: t('users.resetPassword'), icon: Key, onClick: () => resetPassword(user) },
                             ...(user.id === currentUserId ? [] : [
                               'divider' as const,
-                              { label: 'Удалить', icon: Trash2, onClick: () => deleteUser(user), danger: true, disabled: deletingId === user.id },
+                              { label: t('common.delete'), icon: Trash2, onClick: () => deleteUser(user), danger: true, disabled: deletingId === user.id },
                             ]),
                           ]}
                         />

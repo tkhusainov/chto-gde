@@ -18,12 +18,14 @@ import { clearSession, loadSession } from './api/auth';
 import { AuthUser } from './types';
 import { ArrowLeft } from 'react-feather';
 import { Button, useToast } from './components/ui';
+import { useTranslation } from 'react-i18next';
 
 function App() {
   const [user, setUser] = useState<AuthUser | null>(() => loadSession()?.user ?? null);
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
+  const { t } = useTranslation();
   const isGameActive = /^\/games\/[^/]+$/.test(location.pathname);
 
   const isPlayRoute = location.pathname === '/play' || location.pathname.startsWith('/play/');
@@ -41,7 +43,7 @@ function App() {
   }
 
   function handleRegistered() {
-    toast.success('Регистрация прошла успешно, теперь войдите');
+    toast.success(t('auth.register.success'));
     navigate('/login');
   }
 
@@ -61,7 +63,7 @@ function App() {
           <Route path="/login" element={
             <div className="App-header">
               <div className="auth-back-wrapper">
-                <Button variant="ghost" size="md" icon={ArrowLeft} onClick={() => navigate('/')}>Назад</Button>
+                <Button variant="ghost" size="md" icon={ArrowLeft} onClick={() => navigate('/')}>{t('common.back')}</Button>
               </div>
               <LoginForm onLogin={handleLogin} onGoRegister={() => navigate('/register')} />
             </div>
@@ -69,7 +71,7 @@ function App() {
           <Route path="/register" element={
             <div className="App-header">
               <div className="auth-back-wrapper">
-                <Button variant="ghost" size="md" icon={ArrowLeft} onClick={() => navigate('/')}>Назад</Button>
+                <Button variant="ghost" size="md" icon={ArrowLeft} onClick={() => navigate('/')}>{t('common.back')}</Button>
               </div>
               <RegisterForm onRegistered={handleRegistered} onGoLogin={() => navigate('/login')} />
             </div>

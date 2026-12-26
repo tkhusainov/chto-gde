@@ -2,15 +2,17 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, useNavigate, useBlocker, BlockerFunction } from 'react-router-dom';
 import { getToken } from '../api/auth';
 import { apiGetQuestions, apiCreateQuestion, apiUpdateQuestion } from '../api/questions';
-import { QuestionType, AnswerType, QUESTION_TYPE_LABELS, ANSWER_TYPE_LABELS } from '../enums';
+import { QuestionType, AnswerType, questionTypeLabel, answerTypeLabel } from '../enums';
 import { QuestionPreview } from './QuestionPreview';
 import { Button, useConfirm, useToast } from './ui';
 import { useDocumentTitle } from '../hooks';
 import { Question } from '../types';
 import { ArrowLeft, Eye, Save, Trash2, X } from 'react-feather';
+import { useTranslation } from 'react-i18next';
 
 const IMAGE_MAX_BYTES = 5 * 1024 * 1024; // 5 MB
 const VIDEO_MAX_BYTES = 7 * 1024 * 1024; // 7 MB
+const BYTES_IN_MB = 1024 * 1024;
 
 const BLITZ_SUB_TYPES = [QuestionType.Text, QuestionType.Image, QuestionType.Video];
 
@@ -39,15 +41,17 @@ type MediaFieldProps = {
   kind: 'image' | 'video';
   label: string;
   value: string;
-  tooLargeMessage: string;
   onChange: (dataUrl: string) => void;
   onError: (message: string) => void;
   // Blitz sub-question fields use a more compact layout
   nested?: boolean;
 };
 
-function MediaField({ kind, label, value, tooLargeMessage, onChange, onError, nested = false }: MediaFieldProps) {
+function MediaField({ kind, label, value, onChange, onError, nested = false }: MediaFieldProps) {
+  const { t } = useTranslation();
   const maxHeight = nested ? 160 : 200;
+  const maxBytes = kind === 'image' ? IMAGE_MAX_BYTES : VIDEO_MAX_BYTES;
+  const tooLargeMessage = t('questionEdit.fileTooLarge', { label, maxMb: maxBytes / BYTES_IN_MB });
   return (
     <div className={nested ? 'auth-field' : 'auth-field question-form-full'} style={nested ? { marginTop: 8 } : undefined}>
       <label>{label}</label>
@@ -55,14 +59,14 @@ function MediaField({ kind, label, value, tooLargeMessage, onChange, onError, ne
         type="file"
         accept={`${kind}/*`}
         className="users-input"
-        onChange={e => readMedia(e, kind === 'image' ? IMAGE_MAX_BYTES : VIDEO_MAX_BYTES, tooLargeMessage, onChange, onError)}
+        onChange={e => readMedia(e, maxBytes, tooLargeMessage, onChange, onError)}
       />
       {value && (
         <div style={{ marginTop: 8, display: 'flex', alignItems: 'flex-start', gap: 8 }}>
           {kind === 'image'
             ? <img src={value} alt={nested ? '' : label} style={{ maxWidth: '100%', maxHeight, objectFit: 'contain', borderRadius: 4 }} />
             : <video src={value} controls style={{ maxWidth: '100%', maxHeight, borderRadius: 4 }} />}
-          <Button variant="ghost" icon={Trash2} onClick={() => onChange('')}>Удалить</Button>
+          <Button variant="ghost" icon={Trash2} onClick={() => onChange('')}>{t('common.delete')}</Button>
         </div>
       )}
     </div>
@@ -125,9 +129,11 @@ export function QuestionEditPage() {
   const navigate = useNavigate();
   const confirm = useConfirm();
   const toast = useToast();
+  const { t } = useTranslation();
   const token = getToken();
   const isNew = !questionId;
-  useDocumentTitle(isNew ? 'Новый вопрос' : 'Редактирование вопроса');
+  const pageTitle = isNew ? t('questionEdit.titleNew') : t('questionEdit.titleEdit');
+  useDocumentTitle(pageTitle);
 
   const [rowNumber, setRowNumber] = useState<number | null>(null);
   const [form, setForm] = useState<FormState>({
@@ -167,13 +173,13 @@ export function QuestionEditPage() {
       return;
     }
     confirm({
-      title: 'Уйти без сохранения?',
-      message: 'Изменения в вопросе будут потеряны.',
-      confirmLabel: 'Уйти',
-      cancelLabel: 'Остаться',
+      title: t('questionEdit.leaveConfirm.title'),
+      message: t('questionEdit.leaveConfirm.message'),
+      confirmLabel: t('questionEdit.leaveConfirm.leave'),
+      cancelLabel: t('questionEdit.leaveConfirm.stay'),
       danger: true,
     }).then(ok => (ok ? blockerRef.current.proceed?.() : blockerRef.current.reset?.()));
-  }, [blocker.state, confirm]);
+  }, [blocker.state, confirm, t]);
 
   // Closing or reloading the tab: only the browser's own dialog is allowed here
   useEffect(() => {
@@ -224,7 +230,7 @@ export function QuestionEditPage() {
         }
         const idx = questions.findIndex(q => q.id === questionId);
         if (idx === -1) {
-          setError('Вопрос не найден');
+          setError(t('questionEdit.notFound'));
           return;
         }
         const q = questions[idx];
@@ -260,7 +266,7 @@ export function QuestionEditPage() {
       })
       .catch(e => setError(e.message))
       .finally(() => setLoading(false));
-  }, [gameId, questionId, token]);
+  }, [gameId, questionId, token, t]);
 
   function setField<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm(prev => ({ ...prev, [key]: value }));
@@ -308,7 +314,7 @@ export function QuestionEditPage() {
       } else {
         await apiCreateQuestion(token, gameId, data);
       }
-      toast.success(isNew ? 'Вопрос добавлен' : 'Вопрос сохранён');
+      toast.success(isNew ? t('questionEdit.added') : t('questionEdit.saved'));
       leavingAfterSave.current = true;
       navigate(`/games/${gameId}/questions`);
     } catch (e: any) {
@@ -332,13 +338,13 @@ export function QuestionEditPage() {
   return (
     <div className="page-content">
       <div className="questions-header">
-        <h2 className="page-title">{isNew ? 'Новый вопрос' : 'Редактирование вопроса'} #{rowNumber}</h2>
+        <h2 className="page-title">{t('questionEdit.titleWithNumber', { title: pageTitle, number: rowNumber })}</h2>
         <div style={{ display: 'flex', gap: 8 }}>
           <Button icon={Eye} size="md" onClick={() => setPreviewOpen(true)}>
-            Предпросмотр
+            {t('common.preview')}
           </Button>
           <Button variant="ghost" size="md" icon={ArrowLeft} onClick={() => navigate(`/games/${gameId}/questions`)}>
-            Назад
+            {t('common.back')}
           </Button>
         </div>
       </div>
@@ -356,53 +362,53 @@ export function QuestionEditPage() {
       <div className="question-form-panel">
         <div className="question-form-grid">
           <div className="auth-field">
-            <label>Тип</label>
+            <label>{t('questionEdit.type')}</label>
             <select className="users-select" value={form.type} onChange={e => setField('type', e.target.value as QuestionType)}>
-              {Object.values(QuestionType).map(t => (
-                <option key={t} value={t}>{QUESTION_TYPE_LABELS[t]}</option>
+              {Object.values(QuestionType).map(type => (
+                <option key={type} value={type}>{questionTypeLabel(type)}</option>
               ))}
             </select>
           </div>
           <div className="question-form-full" style={{ display: 'flex', gap: 16, alignItems: 'flex-start', marginBottom: 24 }}>
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div className="auth-field">
-                <label>Имя автора</label>
-                <input className="users-input" value={form.authorName} onChange={e => setField('authorName', e.target.value)} placeholder="Иван Иванов" />
+                <label>{t('questionEdit.authorName')}</label>
+                <input className="users-input" value={form.authorName} onChange={e => setField('authorName', e.target.value)} placeholder={t('questionEdit.authorNamePlaceholder')} />
               </div>
               <div className="auth-field">
-                <label>Фото автора</label>
+                <label>{t('questionEdit.authorPhoto')}</label>
                 <input
                   type="file"
                   accept="image/*"
                   className="users-input"
-                  onChange={e => readMedia(e, IMAGE_MAX_BYTES, 'Фото автора не должно превышать 5 МБ', v => setField('authorPhoto', v), showError)}
+                  onChange={e => readMedia(e, IMAGE_MAX_BYTES, t('questionEdit.fileTooLarge', { label: t('questionEdit.authorPhoto'), maxMb: IMAGE_MAX_BYTES / BYTES_IN_MB }), v => setField('authorPhoto', v), showError)}
                 />
               </div>
             </div>
             {form.authorPhoto && (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-                <img src={form.authorPhoto} alt="Фото автора" style={{ width: 160, maxHeight: 160, objectFit: 'contain', borderRadius: 4 }} />
+                <img src={form.authorPhoto} alt={t('questionEdit.authorPhoto')} style={{ width: 160, maxHeight: 160, objectFit: 'contain', borderRadius: 4 }} />
                 <Button variant="ghost" icon={Trash2} onClick={() => setField('authorPhoto', '')}>
-                  Удалить фото
+                  {t('questionEdit.deletePhoto')}
                 </Button>
               </div>
             )}
           </div>
           <div className="auth-field question-form-full">
-            <label>Заголовок</label>
+            <label>{t('questionEdit.header')}</label>
             <input className="users-input" value={form.header} onChange={e => setField('header', e.target.value)} />
           </div>
           {form.type === QuestionType.Image && (
-            <MediaField kind="image" label="Фото вопроса" value={form.image} tooLargeMessage="Фото вопроса не должно превышать 5 МБ"
+            <MediaField kind="image" label={t('questionEdit.questionImage')} value={form.image}
               onChange={v => setField('image', v)} onError={showError} />
           )}
           {form.type === QuestionType.Video && (
-            <MediaField kind="video" label="Видео вопроса" value={form.video} tooLargeMessage="Видео не должно превышать 7 МБ"
+            <MediaField kind="video" label={t('questionEdit.questionVideo')} value={form.video}
               onChange={v => setField('video', v)} onError={showError} />
           )}
           {form.type !== QuestionType.Blitz && (
             <div className="auth-field question-form-full">
-              <label>Вопрос</label>
+              <label>{t('questionEdit.question')}</label>
               <textarea className="users-input question-textarea" value={form.description} onChange={e => setField('description', e.target.value)} rows={6} />
             </div>
           )}
@@ -413,60 +419,60 @@ export function QuestionEditPage() {
                 <div key={i} className="question-form-panel" style={{ marginBottom: 12 }}>
                   <div style={{ display: 'flex', gap: 12, marginBottom: 8 }}>
                     <div className="auth-field" style={{ flex: 1 }}>
-                      <label>Тип подвопроса {i + 1}</label>
+                      <label>{t('questionEdit.blitz.type', { number: i + 1 })}</label>
                       <select className="users-select" value={sub.type} onChange={e => setSubQuestion(i, 'type', e.target.value)}>
-                        {BLITZ_SUB_TYPES.map(t => (
-                          <option key={t} value={t}>{QUESTION_TYPE_LABELS[t]}</option>
+                        {BLITZ_SUB_TYPES.map(type => (
+                          <option key={type} value={type}>{questionTypeLabel(type)}</option>
                         ))}
                       </select>
                     </div>
                     <div className="auth-field" style={{ flex: 1 }}>
-                      <label>Тип ответа {i + 1}</label>
+                      <label>{t('questionEdit.blitz.answerType', { number: i + 1 })}</label>
                       <select className="users-select" value={sub.answerType} onChange={e => setSubQuestion(i, 'answerType', e.target.value)}>
-                        {Object.values(AnswerType).map(t => (
-                          <option key={t} value={t}>{ANSWER_TYPE_LABELS[t]}</option>
+                        {Object.values(AnswerType).map(type => (
+                          <option key={type} value={type}>{answerTypeLabel(type)}</option>
                         ))}
                       </select>
                     </div>
                   </div>
 
                   <div className="auth-field">
-                    <label>Подвопрос {i + 1}</label>
+                    <label>{t('questionEdit.blitz.question', { number: i + 1 })}</label>
                     <textarea
                       className="users-input question-textarea"
                       value={sub.description}
                       onChange={e => setSubQuestion(i, 'description', e.target.value)}
                       rows={6}
-                      placeholder="Текст вопроса"
+                      placeholder={t('questionEdit.blitz.questionPlaceholder')}
                     />
                   </div>
 
                   {sub.type === QuestionType.Image && (
-                    <MediaField nested kind="image" label={`Фото подвопроса ${i + 1}`} value={sub.image} tooLargeMessage="Фото не должно превышать 5 МБ"
+                    <MediaField nested kind="image" label={t('questionEdit.blitz.image', { number: i + 1 })} value={sub.image}
                       onChange={v => setSubQuestion(i, 'image', v)} onError={showError} />
                   )}
                   {sub.type === QuestionType.Video && (
-                    <MediaField nested kind="video" label={`Видео подвопроса ${i + 1}`} value={sub.video} tooLargeMessage="Видео не должно превышать 7 МБ"
+                    <MediaField nested kind="video" label={t('questionEdit.blitz.video', { number: i + 1 })} value={sub.video}
                       onChange={v => setSubQuestion(i, 'video', v)} onError={showError} />
                   )}
 
                   <div className="auth-field" style={{ marginTop: 8 }}>
-                    <label>Ответ {i + 1}</label>
+                    <label>{t('questionEdit.blitz.answer', { number: i + 1 })}</label>
                     <textarea
                       className="users-input question-textarea"
                       value={sub.answerDescription}
                       onChange={e => setSubQuestion(i, 'answerDescription', e.target.value)}
                       rows={3}
-                      placeholder="Текст ответа"
+                      placeholder={t('questionEdit.blitz.answerPlaceholder')}
                     />
                   </div>
 
                   {sub.answerType === AnswerType.Image && (
-                    <MediaField nested kind="image" label={`Фото ответа ${i + 1}`} value={sub.answerImage} tooLargeMessage="Фото ответа не должно превышать 5 МБ"
+                    <MediaField nested kind="image" label={t('questionEdit.blitz.answerImage', { number: i + 1 })} value={sub.answerImage}
                       onChange={v => setSubQuestion(i, 'answerImage', v)} onError={showError} />
                   )}
                   {sub.answerType === AnswerType.Video && (
-                    <MediaField nested kind="video" label={`Видео ответа ${i + 1}`} value={sub.answerVideo} tooLargeMessage="Видео ответа не должно превышать 7 МБ"
+                    <MediaField nested kind="video" label={t('questionEdit.blitz.answerVideo', { number: i + 1 })} value={sub.answerVideo}
                       onChange={v => setSubQuestion(i, 'answerVideo', v)} onError={showError} />
                   )}
                 </div>
@@ -476,35 +482,35 @@ export function QuestionEditPage() {
 
           {form.type !== QuestionType.Blitz && <>
             <div className="auth-field">
-              <label>Тип ответа</label>
+              <label>{t('questionEdit.answerType')}</label>
               <select className="users-select" value={form.answerType} onChange={e => setField('answerType', e.target.value as AnswerType)}>
-                {Object.values(AnswerType).map(t => (
-                  <option key={t} value={t}>{ANSWER_TYPE_LABELS[t]}</option>
+                {Object.values(AnswerType).map(type => (
+                  <option key={type} value={type}>{answerTypeLabel(type)}</option>
                 ))}
               </select>
             </div>
             <div className="auth-field question-form-full">
-              <label>Ответ</label>
+              <label>{t('questionEdit.answer')}</label>
               <textarea className="users-input question-textarea" value={form.answerDescription} onChange={e => setField('answerDescription', e.target.value)} rows={3} />
             </div>
             {form.answerType === AnswerType.Image && (
-              <MediaField kind="image" label="Фото ответа" value={form.answerImage} tooLargeMessage="Фото ответа не должно превышать 5 МБ"
+              <MediaField kind="image" label={t('questionEdit.answerImage')} value={form.answerImage}
                 onChange={v => setField('answerImage', v)} onError={showError} />
             )}
             {form.answerType === AnswerType.Video && (
-              <MediaField kind="video" label="Видео ответа" value={form.answerVideo} tooLargeMessage="Видео ответа не должно превышать 7 МБ"
+              <MediaField kind="video" label={t('questionEdit.answerVideo')} value={form.answerVideo}
                 onChange={v => setField('answerVideo', v)} onError={showError} />
             )}
           </>}
         </div>
         <div className="users-actions question-form-actions">
           <Button variant="primary" size="md" icon={Save} onClick={handleSave} disabled={saving}>
-            {saving ? 'Сохранение...' : 'Сохранить'}
+            {saving ? t('common.saving') : t('common.save')}
           </Button>
           <Button variant="ghost" size="md" icon={X} onClick={() => navigate(`/games/${gameId}/questions`)}>
-            Отмена
+            {t('common.cancel')}
           </Button>
-          {dirty && <span className="unsaved-hint">Есть несохранённые изменения</span>}
+          {dirty && <span className="unsaved-hint">{t('questionEdit.unsaved')}</span>}
         </div>
       </div>
     </div>

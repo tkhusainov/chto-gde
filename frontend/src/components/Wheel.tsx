@@ -3,6 +3,7 @@ import { Roulette, RouletteItem, useRoulette } from "react-hook-roulette";
 import { RefreshCw, Square } from "react-feather";
 import { useHotkeys } from "../hooks";
 import { Button } from "./ui";
+import { useTranslation } from 'react-i18next';
 
 
 type Props = {
@@ -17,6 +18,7 @@ const UNUSED_COLOR = '#323131';
 const USED_COLOR = '#5A5A5A';
 
 export const Wheel: React.FC<Props> = ({questionLength, spinDuration, answeredQuestions = [], hotkeysEnabled = true, onSpinEnded}) => {
+    const { t } = useTranslation();
     const items: RouletteItem[] = useMemo(() => {
         const result = [];
         for (let i = 0; i < questionLength; i ++) {
@@ -107,7 +109,7 @@ export const Wheel: React.FC<Props> = ({questionLength, spinDuration, answeredQu
                     </audio>
                 }
                 <Button variant="game" icon={spinActive ? Square : RefreshCw} onClick={onClick} disabled={allPlayed}>
-                    {spinActive ? 'Остановить' : 'Вращать'}
+                    {spinActive ? t('game.stop') : t('game.spin')}
                     <kbd>S</kbd>
                 </Button>
             </div>

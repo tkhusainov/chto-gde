@@ -1,10 +1,11 @@
 import { IsString, MinLength } from 'class-validator';
+import { validationMessage as v } from '../../common/app-exception';
 
 export class ChangePasswordDto {
-  @IsString({ message: 'Укажите текущий пароль' })
+  @IsString(v('CURRENT_PASSWORD_REQUIRED'))
   currentPassword: string;
 
-  @IsString({ message: 'Укажите новый пароль' })
-  @MinLength(6, { message: 'Пароль должен быть не короче 6 символов' })
+  @IsString(v('NEW_PASSWORD_REQUIRED'))
+  @MinLength(6, v('PASSWORD_TOO_SHORT'))
   newPassword: string;
 }

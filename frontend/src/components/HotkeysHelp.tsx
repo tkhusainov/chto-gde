@@ -1,31 +1,34 @@
+import { useTranslation } from 'react-i18next';
 import { Modal } from './ui';
 
-const KEYS: [string, string][] = [
-  ['S', 'Вращать / остановить волчок'],
-  ['Enter', 'Открыть конверт / продолжить'],
-  ['Пробел', 'Старт / пауза таймера'],
-  ['R', 'Сбросить таймер'],
-  ['A', 'Показать / скрыть ответ'],
-  ['1', 'Ответили правильно'],
-  ['2', 'Ошибка'],
-  ['Z', 'Увеличить картинку'],
-  ['U', 'Отменить последний ответ'],
-  ['P', 'Музыкальная пауза'],
-  ['F', 'Полноэкранный режим'],
-  ['↑ / ↓', 'Выбрать вопрос вручную'],
-  ['?', 'Эта подсказка'],
-  ['Esc', 'Закрыть окно'],
-];
+// Key labels in the first column; a null label is taken from the translation (a key whose name differs by language)
+const KEYS = [
+  ['S', 'hotkeys.spin'],
+  ['Enter', 'hotkeys.openEnvelope'],
+  [null, 'hotkeys.timer'],
+  ['R', 'hotkeys.resetTimer'],
+  ['A', 'hotkeys.toggleAnswer'],
+  ['1', 'hotkeys.correct'],
+  ['2', 'hotkeys.wrong'],
+  ['Z', 'hotkeys.zoom'],
+  ['U', 'hotkeys.undo'],
+  ['P', 'hotkeys.musicPause'],
+  ['F', 'hotkeys.fullscreen'],
+  ['↑ / ↓', 'hotkeys.selectQuestion'],
+  ['?', 'hotkeys.help'],
+  ['Esc', 'hotkeys.closeWindow'],
+] as const;
 
 export function HotkeysHelp({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
   return (
-    <Modal title="Горячие клавиши" onClose={onClose}>
+    <Modal title={t('game.hotkeys')} onClose={onClose}>
       <table className="hotkeys-table">
         <tbody>
           {KEYS.map(([key, action]) => (
-            <tr key={key}>
-              <td><kbd>{key}</kbd></td>
-              <td>{action}</td>
+            <tr key={action}>
+              <td><kbd>{key ?? t('hotkeys.keySpace')}</kbd></td>
+              <td>{t(action)}</td>
             </tr>
           ))}
         </tbody>

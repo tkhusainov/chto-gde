@@ -3,6 +3,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { json, urlencoded } from 'express';
 import { AppModule } from './app.module';
+import { validationException } from './common/app-exception';
 import { IMPORT_MAX_BODY } from './config/constants';
 
 async function bootstrap() {
@@ -19,7 +20,7 @@ async function bootstrap() {
   // Media is sent as base64 inside JSON; matches MongoDB's 16 MB document limit
   app.use(json({ limit: '16mb' }));
   app.use(urlencoded({ extended: true }));
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true }));
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true, exceptionFactory: validationException }));
 
   const port = process.env.PORT || 3001;
   await app.listen(port);

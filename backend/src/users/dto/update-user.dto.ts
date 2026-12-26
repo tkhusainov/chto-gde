@@ -1,16 +1,17 @@
 import { IsEmail, IsEnum, IsOptional, IsString } from 'class-validator';
+import { validationMessage as v } from '../../common/app-exception';
 import { UserRole } from '../schemas/user.schema';
 
 export class UpdateUserDto {
   @IsOptional()
-  @IsString({ message: 'Некорректное имя' })
+  @IsString(v('INVALID_NAME'))
   name?: string;
 
   @IsOptional()
-  @IsEmail({}, { message: 'Некорректный email' })
+  @IsEmail({}, v('INVALID_EMAIL'))
   email?: string;
 
   @IsOptional()
-  @IsEnum(UserRole, { message: 'Неизвестная роль' })
+  @IsEnum(UserRole, v('UNKNOWN_ROLE'))
   role?: UserRole;
 }

@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException, UnauthorizedException, ForbiddenException, BadRequestException, ConflictException } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { AppException } from '../common/app-exception';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types, isValidObjectId } from 'mongoose';
 import { Game, GameDocument } from './schemas/game.schema';
@@ -21,11 +22,9 @@ export function isGameOwner(game: Game, userId: string): boolean {
 
 function assertGameAccess(game: Game, userId: string, role: UserRole): void {
   if (role !== UserRole.Admin && !isGameOwner(game, userId)) {
-    throw new ForbiddenException('Нет доступа к этой игре');
+    throw new AppException(HttpStatus.FORBIDDEN, 'GAME_NO_ACCESS');
   }
 }
-
-const DUPLICATE_NAME_MESSAGE = 'Игра с таким названием уже существует';
 
 function isDuplicateKeyError(e: any): boolean {
   return e?.code === 11000;
@@ -33,24 +32,24 @@ function isDuplicateKeyError(e: any): boolean {
 
 function parseExportFile(data: any): { name: string; questions: Record<string, any>[] } {
   if (data?.format !== EXPORT_FORMAT) {
-    throw new BadRequestException('Файл не является экспортом игры');
+    throw new AppException(HttpStatus.BAD_REQUEST, 'NOT_EXPORT_FILE');
   }
   if (data.version !== EXPORT_VERSION) {
-    throw new BadRequestException(`Неподдерживаемая версия файла: ${data.version}`);
+    throw new AppException(HttpStatus.BAD_REQUEST, 'UNSUPPORTED_FILE_VERSION', { version: String(data.version) });
   }
   if (!Array.isArray(data.questions)) {
-    throw new BadRequestException('В файле нет списка вопросов');
+    throw new AppException(HttpStatus.BAD_REQUEST, 'NO_QUESTIONS_IN_FILE');
   }
   const validTypes = Object.values(QuestionType) as string[];
   const questions = data.questions.map((q: any, i: number) => {
     if (!q || typeof q !== 'object' || !validTypes.includes(q.type)) {
-      throw new BadRequestException(`Вопрос ${i + 1}: неизвестный тип`);
+      throw new AppException(HttpStatus.BAD_REQUEST, 'UNKNOWN_QUESTION_TYPE', { question: i + 1 });
     }
     const fields = pickQuestionFields(q);
     try {
       validateQuestionMedia(fields);
-    } catch (e: any) {
-      throw new BadRequestException(`Вопрос ${i + 1}: ${e.message}`);
+    } catch (e) {
+      throw e instanceof AppException ? e.withParams({ question: i + 1 }) : e;
     }
     return fields;
   });
@@ -107,7 +106,7 @@ export class GamesService {
     if (userId) {
       const count = await this.gameModel.countDocuments({ userId: new Types.ObjectId(userId) });
       if (count >= MAX_GAMES_PER_USER) {
-        throw new BadRequestException(`Максимум ${MAX_GAMES_PER_USER} игр на пользователя`);
+        throw new AppException(HttpStatus.BAD_REQUEST, 'MAX_GAMES', { max: MAX_GAMES_PER_USER });
       }
     }
     const code = await this.generateUniqueCode();
@@ -120,7 +119,7 @@ export class GamesService {
       return await new this.gameModel(data).save();
     } catch (e) {
       if (isDuplicateKeyError(e)) {
-        throw new ConflictException(DUPLICATE_NAME_MESSAGE);
+        throw new AppException(HttpStatus.CONFLICT, 'GAME_NAME_TAKEN');
       }
       throw e;
     }
@@ -132,7 +131,7 @@ export class GamesService {
       return await this.gameModel.findByIdAndUpdate(id, { name: this.validName(name) }, { new: true }).exec();
     } catch (e) {
       if (isDuplicateKeyError(e)) {
-        throw new ConflictException(DUPLICATE_NAME_MESSAGE);
+        throw new AppException(HttpStatus.CONFLICT, 'GAME_NAME_TAKEN');
       }
       throw e;
     }
@@ -141,7 +140,7 @@ export class GamesService {
   private validName(name: unknown): string {
     const trimmed = typeof name === 'string' ? name.trim() : '';
     if (!trimmed) {
-      throw new BadRequestException('Укажите название игры');
+      throw new AppException(HttpStatus.BAD_REQUEST, 'GAME_NAME_REQUIRED');
     }
     return trimmed;
   }
@@ -149,7 +148,7 @@ export class GamesService {
   async findById(id: string): Promise<GameDocument> {
     const game = isValidObjectId(id) ? await this.gameModel.findById(id).exec() : null;
     if (!game) {
-      throw new NotFoundException('Игра не найдена');
+      throw new AppException(HttpStatus.NOT_FOUND, 'GAME_NOT_FOUND');
     }
     return game;
   }
@@ -172,10 +171,10 @@ export class GamesService {
   async join(code: string, pin: string): Promise<{ id: string; name: string; code: string }> {
     const game = await this.gameModel.findOne({ code }).exec();
     if (!game) {
-      throw new NotFoundException('Игра не найдена');
+      throw new AppException(HttpStatus.NOT_FOUND, 'GAME_NOT_FOUND');
     }
     if (game.pin !== pin) {
-      throw new UnauthorizedException('Неверный PIN');
+      throw new AppException(HttpStatus.UNAUTHORIZED, 'INVALID_PIN');
     }
     return { id: String(game._id), name: game.name, code: game.code };
   }
@@ -205,10 +204,13 @@ export class GamesService {
   async importGame(data: any, userId: string): Promise<GameDocument> {
     const { name, questions } = parseExportFile(data);
     if (!name) {
-      throw new BadRequestException('В файле нет названия игры');
+      throw new AppException(HttpStatus.BAD_REQUEST, 'NO_GAME_NAME_IN_FILE');
     }
     if (questions.length > MAX_QUESTIONS_PER_GAME) {
-      throw new BadRequestException(`Максимум ${MAX_QUESTIONS_PER_GAME} вопросов в игре, в файле ${questions.length}`);
+      throw new AppException(HttpStatus.BAD_REQUEST, 'IMPORT_TOO_MANY_QUESTIONS', {
+        max: MAX_QUESTIONS_PER_GAME,
+        inFile: questions.length,
+      });
     }
     const game = await this.create(await this.uniqueName(name), userId);
     try {
@@ -225,9 +227,11 @@ export class GamesService {
     const { questions } = parseExportFile(data);
     const existing = await this.questionModel.countDocuments({ gameId: game._id });
     if (existing + questions.length > MAX_QUESTIONS_PER_GAME) {
-      throw new BadRequestException(
-        `Максимум ${MAX_QUESTIONS_PER_GAME} вопросов в игре: сейчас ${existing}, в файле ${questions.length}`,
-      );
+      throw new AppException(HttpStatus.BAD_REQUEST, 'IMPORT_QUESTIONS_LIMIT', {
+        max: MAX_QUESTIONS_PER_GAME,
+        existing,
+        inFile: questions.length,
+      });
     }
     await this.insertQuestions(game._id, questions, await this.nextQuestionOrder(game._id));
     return { imported: questions.length };
@@ -243,7 +247,7 @@ export class GamesService {
       await this.questionModel.insertMany(docs);
     } catch (e: any) {
       await this.questionModel.deleteMany({ _id: { $in: docs.map(d => d._id) } }).exec();
-      throw new BadRequestException(`Не удалось импортировать вопросы: ${e.message}`);
+      throw new AppException(HttpStatus.BAD_REQUEST, 'IMPORT_FAILED', { details: String(e.message) });
     }
   }
 

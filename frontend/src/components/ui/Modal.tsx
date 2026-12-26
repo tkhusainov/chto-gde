@@ -1,6 +1,7 @@
 import { ReactNode, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'react-feather';
+import { useTranslation } from 'react-i18next';
 
 type Props = {
   title?: ReactNode;
@@ -12,6 +13,7 @@ type Props = {
 
 export function Modal({ title, onClose, children, footer, className }: Props) {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const { t } = useTranslation();
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
@@ -39,7 +41,7 @@ export function Modal({ title, onClose, children, footer, className }: Props) {
       <div className={`modal${className ? ` ${className}` : ''}`} role="dialog" aria-modal="true" ref={dialogRef}>
         <div className="modal-header">
           {title && <h3 className="modal-title">{title}</h3>}
-          <button className="modal-close" onClick={onClose} aria-label="Закрыть">
+          <button className="modal-close" onClick={onClose} aria-label={t('common.close')}>
             <X size={18} />
           </button>
         </div>

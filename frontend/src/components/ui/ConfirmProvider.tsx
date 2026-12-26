@@ -1,6 +1,7 @@
 import { createContext, ReactNode, useCallback, useContext, useRef, useState } from 'react';
 import { Button } from './Button';
 import { Modal } from './Modal';
+import { useTranslation } from 'react-i18next';
 
 export type ConfirmOptions = {
   title: string;
@@ -17,6 +18,7 @@ const ConfirmContext = createContext<ConfirmFn>(() => Promise.resolve(false));
 export function ConfirmProvider({ children }: { children: ReactNode }) {
   const [options, setOptions] = useState<ConfirmOptions | null>(null);
   const resolveRef = useRef<(value: boolean) => void>();
+  const { t } = useTranslation();
 
   const confirm = useCallback<ConfirmFn>(opts => {
     // A second request replaces an unanswered one, which counts as cancelled
@@ -45,7 +47,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
             <>
               {/* For destructive actions focus Cancel, so a stray Enter doesn't delete anything */}
               <Button variant="ghost" size="md" onClick={() => answer(false)} data-autofocus={options.danger || undefined}>
-                {options.cancelLabel ?? 'Отмена'}
+                {options.cancelLabel ?? t('common.cancel')}
               </Button>
               <Button
                 variant={options.danger ? 'danger-solid' : 'primary'}
@@ -53,7 +55,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
                 onClick={() => answer(true)}
                 data-autofocus={!options.danger || undefined}
               >
-                {options.confirmLabel ?? 'Подтвердить'}
+                {options.confirmLabel ?? t('common.confirm')}
               </Button>
             </>
           }

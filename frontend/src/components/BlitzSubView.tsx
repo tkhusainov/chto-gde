@@ -8,6 +8,7 @@ import { ZoomableImage } from "./ZoomableImage";
 import { Button } from "./ui";
 import { useCountdown, useHotkeys } from "../hooks";
 import { hasAnswer } from "../utils/hasAnswer";
+import { useTranslation } from 'react-i18next';
 
 type Props = {
     question: SubQuestion;
@@ -18,6 +19,7 @@ type Props = {
 const MAX_TIMER = 60;
 
 export const BlitzSubView: React.FC<Props> = ({question, index, maxIndex, onAnswer}) => {
+    const { t } = useTranslation();
     const [answerVisible, setAnswerVisible] = useState(false);
     const [sigStatus, setSigStatus] = useState<"STOPPED" | "PLAYING" | "PAUSED">("STOPPED");
 
@@ -43,7 +45,7 @@ export const BlitzSubView: React.FC<Props> = ({question, index, maxIndex, onAnsw
                 <h1>{question.header}</h1>
                 <p>{question.description}</p>
                 {question.image &&
-                    <ZoomableImage src={question.image} className="question-view-image" alt="Изображение к подвопросу" hotkeyPriority={5} />}
+                    <ZoomableImage src={question.image} className="question-view-image" alt={t('game.subQuestionImage')} hotkeyPriority={5} />}
                 {question.video &&
                     <video controls className="question-view-video" src={question.video} />}
 
@@ -65,18 +67,18 @@ export const BlitzSubView: React.FC<Props> = ({question, index, maxIndex, onAnsw
             {answerAvailable &&
                 <div>
                     <Button variant="game" icon={answerVisible ? EyeOff : Eye} onClick={() => setAnswerVisible((v) => !v)}>
-                        {answerVisible ? 'Скрыть ответ' : 'Показать ответ'}
+                        {answerVisible ? t('game.hideAnswer') : t('game.showAnswer')}
                         <kbd>A</kbd>
                     </Button>
                 </div>}
 
             <div>
                 <Button variant="game-correct" icon={Check} onClick={() => onAnswer?.(true)}>
-                    Ответили правильно
+                    {t('game.correct')}
                     <kbd>1</kbd>
                 </Button>
                 <Button variant="game-failed" icon={X} onClick={() => onAnswer?.(false)}>
-                    Ошибка
+                    {t('game.wrong')}
                     <kbd>2</kbd>
                 </Button>
             </div>

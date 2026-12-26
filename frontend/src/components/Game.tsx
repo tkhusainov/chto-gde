@@ -7,6 +7,7 @@ import { uniq, without, xor } from "lodash";
 import { useGameProgress, useHotkeys } from "../hooks";
 import { GameProgress } from "../hooks/useGameProgress";
 import { Button } from "./ui";
+import { useTranslation } from 'react-i18next';
 
 const SPIN_DURATION = process.env.REACT_APP_DEV_MODE === 'true' ? 25 : 25000;
 
@@ -27,13 +28,14 @@ export type GameHandle = {
 };
 
 export const Game = forwardRef<GameHandle, Props>(({questions, storageKey, hotkeysEnabled = true, onWin, onLose, onPause}, ref) => {
+    const { t } = useTranslation();
 
     const pointsToResult = Math.ceil(questions.length / 2);
 
     const [progress, setProgress, clearProgress] = useGameProgress(storageKey, questions.length);
     const {answeredIndexes, failedIndexes, selectedQuestionIndex, completedQuestions} = progress;
 
-    // Snapshots taken before each answer, so a misclick on "Правильно"/"Ошибка" can be taken back
+    // Snapshots taken before each answer, so a misclick on the correct/wrong buttons can be taken back
     const [history, setHistory] = useState<GameProgress[]>([]);
 
     const setSelectedQuestionIndex = useCallback((update: number | ((prev: number) => number)) => {
@@ -117,8 +119,8 @@ export const Game = forwardRef<GameHandle, Props>(({questions, storageKey, hotke
     return (
         <div>
             <div className="scoreboard">
-                <div>{'ЗНАТОКИ'}</div>
-                <div>{'ТЕЛЕЗРИТЕЛИ'}</div>
+                <div>{t('game.experts')}</div>
+                <div>{t('game.viewers')}</div>
                 <div className="score-board-item expert">{answeredIndexes.length}</div>
                 <div className="score-board-item viewer">{failedIndexes.length}</div>
             </div>
@@ -126,9 +128,9 @@ export const Game = forwardRef<GameHandle, Props>(({questions, storageKey, hotke
             <div className="wheel-wrapper">
                 {selectedQuestionIndex >= 0 &&
                 <div className="flex-center">
-                    {`Вопрос #${selectedQuestionIndex + 1}`}
+                    {t('game.questionNumber', { number: selectedQuestionIndex + 1 })}
                     <Button variant="game" icon={Mail} onClick={openQuestion}>
-                        Открыть конверт
+                        {t('game.openEnvelope')}
                         <kbd>Enter</kbd>
                     </Button>
                 </div>}
@@ -147,12 +149,12 @@ export const Game = forwardRef<GameHandle, Props>(({questions, storageKey, hotke
 
             <div className="buttons-in-game">
                 {history.length > 0 &&
-                    <Button variant="game" icon={RotateCcw} onClick={undo} title="Отменить последний ответ">
-                        Отменить
+                    <Button variant="game" icon={RotateCcw} onClick={undo} title={t('game.undoLast')}>
+                        {t('game.undo')}
                         <kbd>U</kbd>
                     </Button>}
                 <Button variant="game" icon={Pause} onClick={onPause}>
-                    Пауза
+                    {t('game.pause')}
                     <kbd>P</kbd>
                 </Button>
             </div>

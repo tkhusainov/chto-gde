@@ -8,6 +8,7 @@ import { Timer } from "./Timer";
 import { Button } from "./ui";
 import { useCountdown, useHotkeys } from "../hooks";
 import { hasAnswer } from "../utils/hasAnswer";
+import { useTranslation } from 'react-i18next';
 
 type Props = {
     index: number;
@@ -21,6 +22,7 @@ const DEFAULT_AUTHOR_PHOTO = '/author-placeholder.svg';
 type PlayStatus = "STOPPED" | "PLAYING" | "PAUSED";
 
 export const SelectedQuestion: React.FC<Props> = ({index, question, onAnswer}) => {
+    const { t } = useTranslation();
     const [authorOpen, setAuthorOpen] = useState(true);
     const [answerVisible, setAnswerVisible] = useState<boolean>(false);
     const [sigStatus, setSigStatus] = useState<PlayStatus>("STOPPED");
@@ -84,7 +86,7 @@ export const SelectedQuestion: React.FC<Props> = ({index, question, onAnswer}) =
                     <div className="question-author-name">
                         <div>{question.author.name}</div>
                         <Button variant="game" icon={ChevronRight} onClick={handleShowQuestion}>
-                            Продолжить
+                            {t('common.continue')}
                             <kbd>Enter</kbd>
                         </Button>
                     </div>
@@ -110,16 +112,16 @@ export const SelectedQuestion: React.FC<Props> = ({index, question, onAnswer}) =
 
             {answerAvailable &&
                 <Button variant="game" icon={answerVisible ? EyeOff : Eye} onClick={() => setAnswerVisible((v) => !v)}>
-                    {answerVisible ? 'Скрыть ответ' : 'Показать ответ'}
+                    {answerVisible ? t('game.hideAnswer') : t('game.showAnswer')}
                     <kbd>A</kbd>
                 </Button>}
             <div>
                 <Button variant="game-correct" icon={Check} onClick={() => onAnswer(index, true)}>
-                    Ответили правильно
+                    {t('game.correct')}
                     <kbd>1</kbd>
                 </Button>
                 <Button variant="game-failed" icon={X} onClick={() => onAnswer(index, false)}>
-                    Ошибка
+                    {t('game.wrong')}
                     <kbd>2</kbd>
                 </Button>
             </div>

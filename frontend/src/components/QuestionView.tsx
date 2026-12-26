@@ -2,6 +2,7 @@ import { QuestionType } from "../enums";
 import { Question } from "../types";
 import { BlitzView } from "./BlitzView";
 import { ZoomableImage } from "./ZoomableImage";
+import { useTranslation } from 'react-i18next';
 
 type Props = {
     question: Question;
@@ -9,13 +10,14 @@ type Props = {
 }
 
 export const QuestionView: React.FC<Props> = ({question, onAnswer}) => {
+    const { t } = useTranslation();
 
     if (question.type === QuestionType.Image) {
         return (
             <div className="flex-center flex-column my-2">
                 <div className="text-padding text-break my-2">{question.description}</div>
                 {question.image &&
-                    <ZoomableImage src={question.image} className="question-view-image" alt="Изображение к вопросу" />}
+                    <ZoomableImage src={question.image} className="question-view-image" alt={t('game.questionImage')} />}
             </div>
         )
     }
@@ -58,7 +60,7 @@ export const QuestionView: React.FC<Props> = ({question, onAnswer}) => {
 
     return (
         <div>
-            <h1>{'Неопознанный тип вопроса'}</h1>
+            <h1>{t('game.unknownQuestionType')}</h1>
         </div>
     )
 }

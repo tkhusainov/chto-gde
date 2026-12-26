@@ -3,6 +3,9 @@ import { apiRegister } from '../../api/auth';
 import { UserPlus } from 'react-feather';
 import { Button } from '../ui';
 import { useDocumentTitle } from '../../hooks';
+import { useTranslation } from 'react-i18next';
+
+const MIN_PASSWORD_LENGTH = 6;
 
 interface Props {
   onRegistered: () => void;
@@ -16,18 +19,19 @@ export function RegisterForm({ onRegistered, onGoLogin }: Props) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  useDocumentTitle('Регистрация');
+  const { t } = useTranslation();
+  useDocumentTitle(t('auth.register.title'));
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
 
     if (password !== confirmPassword) {
-      setError('Пароли не совпадают');
+      setError(t('auth.passwordsMismatch'));
       return;
     }
-    if (password.length < 6) {
-      setError('Пароль должен содержать минимум 6 символов');
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setError(t('auth.passwordTooShort', { min: MIN_PASSWORD_LENGTH }));
       return;
     }
 
@@ -44,10 +48,10 @@ export function RegisterForm({ onRegistered, onGoLogin }: Props) {
 
   return (
     <div className="auth-card">
-      <h2 className="auth-title">Регистрация</h2>
+      <h2 className="auth-title">{t('auth.register.title')}</h2>
       <form onSubmit={handleSubmit} className="auth-form">
         <div className="auth-field">
-          <label>Имя</label>
+          <label>{t('auth.name')}</label>
           <input
             type="text"
             value={name}
@@ -57,7 +61,7 @@ export function RegisterForm({ onRegistered, onGoLogin }: Props) {
           />
         </div>
         <div className="auth-field">
-          <label>Email</label>
+          <label>{t('auth.email')}</label>
           <input
             type="email"
             value={email}
@@ -66,7 +70,7 @@ export function RegisterForm({ onRegistered, onGoLogin }: Props) {
           />
         </div>
         <div className="auth-field">
-          <label>Пароль</label>
+          <label>{t('auth.password')}</label>
           <input
             type="password"
             value={password}
@@ -75,7 +79,7 @@ export function RegisterForm({ onRegistered, onGoLogin }: Props) {
           />
         </div>
         <div className="auth-field">
-          <label>Повторите пароль</label>
+          <label>{t('auth.repeatPassword')}</label>
           <input
             type="password"
             value={confirmPassword}
@@ -85,13 +89,13 @@ export function RegisterForm({ onRegistered, onGoLogin }: Props) {
         </div>
         {error && <p className="auth-error">{error}</p>}
         <Button type="submit" variant="game-start" icon={UserPlus} disabled={loading}>
-          {loading ? 'Регистрация...' : 'Зарегистрироваться'}
+          {loading ? t('auth.register.submitting') : t('auth.register.submit')}
         </Button>
       </form>
       <p className="auth-footer">
-        Уже есть аккаунт?{' '}
+        {t('auth.register.haveAccount')}{' '}
         <button type="button" className="auth-link" onClick={onGoLogin}>
-          Войти
+          {t('auth.register.login')}
         </button>
       </p>
     </div>

@@ -1,19 +1,20 @@
 import { request, requestNoContent } from './config';
 import { AuthUser } from '../types';
+import i18n from '../i18n';
 
 export function apiRegister(name: string, email: string, password: string): Promise<AuthUser> {
-  return request('/auth/register', { method: 'POST', body: { name, email, password } }, 'Ошибка регистрации');
+  return request('/auth/register', { method: 'POST', body: { name, email, password } }, i18n.t('errors.register'));
 }
 
 export function apiLogin(email: string, password: string): Promise<{ access_token: string; user: AuthUser }> {
-  return request('/auth/login', { method: 'POST', body: { email, password } }, 'Неверный email или пароль');
+  return request('/auth/login', { method: 'POST', body: { email, password } }, i18n.t('errors.login'));
 }
 
 export function apiChangePassword(token: string, currentPassword: string, newPassword: string): Promise<void> {
   return requestNoContent(
     '/auth/password',
     { method: 'PATCH', token, body: { currentPassword, newPassword } },
-    'Ошибка смены пароля',
+    i18n.t('errors.changePassword'),
   );
 }
 

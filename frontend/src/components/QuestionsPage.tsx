@@ -5,15 +5,17 @@ import { getToken } from '../api/auth';
 import { apiGetQuestions, apiDeleteQuestion, apiReorderQuestions } from '../api/questions';
 import { apiGetGame, apiImportQuestions, readGameFile } from '../api/games';
 import { Question } from '../types';
-import { QUESTION_TYPE_LABELS, QuestionType } from '../enums';
+import { questionTypeLabel, QuestionType } from '../enums';
 import { QuestionPreview } from './QuestionPreview';
 import { Button, EmptyState, TableSkeleton, useConfirm, useToast } from './ui';
 import { useDocumentTitle } from '../hooks';
+import i18n from '../i18n';
+import { useTranslation } from 'react-i18next';
 
 const ALL_TYPES = '';
 
 function questionTitle(q: Question): string {
-  return q.header || q.description || QUESTION_TYPE_LABELS[q.type] || 'Вопрос';
+  return q.header || q.description || questionTypeLabel(q.type) || i18n.t('questions.fallbackTitle');
 }
 
 export function QuestionsPage() {
@@ -21,6 +23,7 @@ export function QuestionsPage() {
   const navigate = useNavigate();
   const confirm = useConfirm();
   const toast = useToast();
+  const { t } = useTranslation();
   const token = getToken();
 
   const [gameName, setGameName] = useState<string>('');
@@ -37,7 +40,7 @@ export function QuestionsPage() {
   const [dropIndex, setDropIndex] = useState<number | null>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
 
-  useDocumentTitle(gameName ? `Вопросы — ${gameName}` : 'Вопросы');
+  useDocumentTitle(gameName ? t('questions.titleWithGame', { name: gameName }) : t('questions.title'));
 
   useEffect(() => {
     if (!gameId) {
@@ -62,9 +65,9 @@ export function QuestionsPage() {
 
   async function handleDelete(q: Question, index: number) {
     const ok = await confirm({
-      title: 'Удалить вопрос?',
-      message: <>Вопрос №{index + 1} «{questionTitle(q)}» будет удалён без возможности восстановления.</>,
-      confirmLabel: 'Удалить',
+      title: t('questions.deleteConfirm.title'),
+      message: t('questions.deleteConfirm.message', { number: index + 1, title: questionTitle(q) }),
+      confirmLabel: t('common.delete'),
       danger: true,
     });
     if (!ok) {
@@ -74,7 +77,7 @@ export function QuestionsPage() {
     try {
       await apiDeleteQuestion(token, q.id);
       setQuestions(prev => prev.filter(x => x.id !== q.id));
-      toast.success('Вопрос удалён');
+      toast.success(t('questions.deleted'));
     } catch (e: any) {
       toast.error(e.message);
     } finally {
@@ -139,7 +142,7 @@ export function QuestionsPage() {
     try {
       const { imported } = await apiImportQuestions(token, gameId, await readGameFile(file));
       setQuestions(await apiGetQuestions(token, gameId));
-      toast.success(`Импортировано вопросов: ${imported}`);
+      toast.success(t('questions.imported', { imported }));
     } catch (e: any) {
       toast.error(e.message);
     } finally {
@@ -152,7 +155,7 @@ export function QuestionsPage() {
   return (
     <div className="page-content">
       <div className="questions-header">
-        <h2 className="page-title">Вопросы{gameName ? ` — ${gameName}` : ''}</h2>
+        <h2 className="page-title">{gameName ? t('questions.titleWithGame', { name: gameName }) : t('questions.title')}</h2>
         <div className="questions-header-actions">
           <Button
             variant="accent"
@@ -161,21 +164,21 @@ export function QuestionsPage() {
             onClick={() => navigate(`/games/${gameId}`)}
             disabled={questions.length === 0}
           >
-            Запустить игру
+            {t('questions.launchGame')}
           </Button>
-          <Button variant="ghost" size="md" icon={ArrowLeft} onClick={() => navigate('/games')}>Назад</Button>
+          <Button variant="ghost" size="md" icon={ArrowLeft} onClick={() => navigate('/games')}>{t('common.back')}</Button>
         </div>
       </div>
 
       <div className="table-toolbar">
-        <Button variant="primary" icon={Plus} onClick={addQuestion}>Добавить вопрос</Button>
+        <Button variant="primary" icon={Plus} onClick={addQuestion}>{t('questions.add')}</Button>
         <Button
           icon={Upload}
           onClick={() => importInputRef.current?.click()}
           disabled={importing}
-          title="Добавить вопросы из файла экспорта игры"
+          title={t('questions.importHint')}
         >
-          {importing ? 'Импорт...' : 'Импорт вопросов'}
+          {importing ? t('common.importing') : t('questions.import')}
         </Button>
         <input
           ref={importInputRef}
@@ -189,38 +192,38 @@ export function QuestionsPage() {
             className="users-select table-toolbar-end"
             value={typeFilter}
             onChange={e => setTypeFilter(e.target.value)}
-            aria-label="Фильтр по типу"
+            aria-label={t('questions.filterByType')}
           >
-            <option value={ALL_TYPES}>Все типы</option>
-            {Object.values(QuestionType).map(t => (
-              <option key={t} value={t}>{QUESTION_TYPE_LABELS[t]}</option>
+            <option value={ALL_TYPES}>{t('questions.allTypes')}</option>
+            {Object.values(QuestionType).map(type => (
+              <option key={type} value={type}>{questionTypeLabel(type)}</option>
             ))}
           </select>
         )}
       </div>
 
-      {filtered && <p className="table-hint">Чтобы менять порядок вопросов, сбросьте фильтр.</p>}
+      {filtered && <p className="table-hint">{t('questions.filterHint')}</p>}
 
       {loadError ? (
         <p className="users-error">{loadError}</p>
       ) : !loading && questions.length === 0 ? (
         <EmptyState
           icon={FileText}
-          title="В игре пока нет вопросов"
-          text="Добавьте вопрос вручную или импортируйте вопросы из файла экспорта другой игры."
-          action={<Button variant="primary" size="md" icon={Plus} onClick={addQuestion}>Добавить первый вопрос</Button>}
+          title={t('questions.empty.title')}
+          text={t('questions.empty.text')}
+          action={<Button variant="primary" size="md" icon={Plus} onClick={addQuestion}>{t('questions.empty.action')}</Button>}
         />
       ) : (
         <table className="users-table responsive-table questions-table">
           <thead>
             <tr>
-              <th aria-label="Порядок" />
-              <th>№</th>
-              <th>Тип</th>
-              <th>Автор</th>
-              <th>Заголовок</th>
-              <th>Вопрос</th>
-              <th>Действия</th>
+              <th aria-label={t('questions.columns.order')} />
+              <th>{t('questions.columns.number')}</th>
+              <th>{t('questions.columns.type')}</th>
+              <th>{t('questions.columns.author')}</th>
+              <th>{t('questions.columns.header')}</th>
+              <th>{t('questions.columns.question')}</th>
+              <th>{t('common.actions')}</th>
             </tr>
           </thead>
           {loading ? <TableSkeleton columns={7} /> : (
@@ -244,8 +247,8 @@ export function QuestionsPage() {
                     <button
                       className="drag-handle"
                       disabled={!canReorder}
-                      title={canReorder ? 'Перетащите, чтобы поменять порядок (или ↑/↓)' : undefined}
-                      aria-label={`Переместить вопрос ${index + 1}: стрелки вверх и вниз`}
+                      title={canReorder ? t('questions.dragHint') : undefined}
+                      aria-label={t('questions.moveLabel', { number: index + 1 })}
                       onKeyDown={e => {
                         if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
                           e.preventDefault();
@@ -256,25 +259,25 @@ export function QuestionsPage() {
                       <Menu size={16} />
                     </button>
                   </td>
-                  <td data-label="№">{index + 1}</td>
-                  <td data-label="Тип">{QUESTION_TYPE_LABELS[q.type] ?? q.type}</td>
-                  <td data-label="Автор" className="question-cell-truncate">{q.author?.name ?? '—'}</td>
-                  <td data-label="Заголовок">{q.header ?? '—'}</td>
-                  <td data-label="Вопрос" className="question-cell-truncate">{q.description ?? '—'}</td>
+                  <td data-label={t('questions.columns.number')}>{index + 1}</td>
+                  <td data-label={t('questions.columns.type')}>{questionTypeLabel(q.type)}</td>
+                  <td data-label={t('questions.columns.author')} className="question-cell-truncate">{q.author?.name ?? '—'}</td>
+                  <td data-label={t('questions.columns.header')}>{q.header ?? '—'}</td>
+                  <td data-label={t('questions.columns.question')} className="question-cell-truncate">{q.description ?? '—'}</td>
                   <td className="users-actions">
-                    <Button icon={Eye} onClick={() => setPreviewIndex(index)} title="Предпросмотр" aria-label="Предпросмотр" />
+                    <Button icon={Eye} onClick={() => setPreviewIndex(index)} title={t('common.preview')} aria-label={t('common.preview')} />
                     <Button icon={Edit2} onClick={() => navigate(`/games/${gameId}/questions/${q.id}`)}>
-                      Изменить
+                      {t('common.edit')}
                     </Button>
                     <Button variant="danger" icon={Trash2} onClick={() => handleDelete(q, index)} disabled={deletingId === q.id}>
-                      Удалить
+                      {t('common.delete')}
                     </Button>
                   </td>
                 </tr>
               ))}
               {rows.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="table-empty">Вопросов этого типа нет</td>
+                  <td colSpan={7} className="table-empty">{t('questions.noneOfType')}</td>
                 </tr>
               )}
             </tbody>

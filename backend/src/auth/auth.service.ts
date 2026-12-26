@@ -1,4 +1,5 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { AppException } from '../common/app-exception';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { UsersService } from '../users';
@@ -20,11 +21,11 @@ export class AuthService {
   async login(dto: LoginDto) {
     const user = await this.usersService.findByEmailWithPassword(dto.email);
     if (!user) {
-      throw new UnauthorizedException('Неверный email или пароль');
+      throw new AppException(HttpStatus.UNAUTHORIZED, 'INVALID_CREDENTIALS');
     }
     const passwordMatch = await bcrypt.compare(dto.password, user.password);
     if (!passwordMatch) {
-      throw new UnauthorizedException('Неверный email или пароль');
+      throw new AppException(HttpStatus.UNAUTHORIZED, 'INVALID_CREDENTIALS');
     }
     const payload = { sub: user._id.toString(), email: user.email, role: user.role };
     const access_token = this.jwtService.sign(payload);

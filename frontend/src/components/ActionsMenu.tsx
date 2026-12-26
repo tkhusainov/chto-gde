@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon, MoreHorizontal } from 'react-feather';
 import { Button } from './ui';
+import { useTranslation } from 'react-i18next';
 
 export type MenuItem =
   | { label: string; icon?: Icon; onClick: () => void; danger?: boolean; disabled?: boolean }
   | 'divider';
 
 export function ActionsMenu({ items }: { items: MenuItem[] }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -40,8 +42,8 @@ export function ActionsMenu({ items }: { items: MenuItem[] }) {
         onClick={() => setOpen(o => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="Ещё действия"
-        title="Ещё"
+        aria-label={t('common.moreActions')}
+        title={t('common.more')}
       />
       {open && (
         <div className="actions-menu-list" role="menu">

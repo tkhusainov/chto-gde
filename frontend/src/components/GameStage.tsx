@@ -7,6 +7,7 @@ import { MusicButton } from './MusicButton';
 import { HotkeysHelp } from './HotkeysHelp';
 import { Button, useConfirm } from './ui';
 import { useDocumentTitle, useFullscreen, useHotkeys } from '../hooks';
+import { useTranslation } from 'react-i18next';
 
 type Props = {
   gameName: string | null;
@@ -23,6 +24,7 @@ type Props = {
 type Result = 'win' | 'lose' | null;
 
 export function GameStage({ gameName, questions, loading, error, storageKey, onGameEnd, exitPath, exitLabel }: Props) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const confirm = useConfirm();
   const fullscreen = useFullscreen();
@@ -44,16 +46,16 @@ export function GameStage({ gameName, questions, loading, error, storageKey, onG
     // Nothing to lose before the game starts or after it ends
     if (!startBannerOpen && !result && !failed) {
       const ok = await confirm({
-        title: 'Выйти из игры?',
-        message: 'Счёт сохранится в этой вкладке: если вернуться в игру, она продолжится с того же места.',
-        confirmLabel: 'Выйти',
+        title: t('game.exitConfirm.title'),
+        message: t('game.exitConfirm.message'),
+        confirmLabel: t('game.exitConfirm.confirm'),
       });
       if (!ok) {
         return;
       }
     }
     navigate(exitPath);
-  }, [confirm, navigate, exitPath, startBannerOpen, result, failed]);
+  }, [confirm, navigate, exitPath, startBannerOpen, result, failed, t]);
 
   // Count a play once per round, even if the last answer is undone and the game ends again
   const endReported = useRef(false);
@@ -99,7 +101,7 @@ export function GameStage({ gameName, questions, loading, error, storageKey, onG
   if (loading) {
     return (
       <header className="App-header">
-        <p className="page-placeholder">Загрузка...</p>
+        <p className="page-placeholder">{t('common.loading')}</p>
       </header>
     );
   }
@@ -107,15 +109,15 @@ export function GameStage({ gameName, questions, loading, error, storageKey, onG
   return (
     <header className="App-header">
       <div className="game-toolbar">
-        <Button variant="ghost" size="md" icon={HelpCircle} onClick={() => setHelpOpen(true)} title="Горячие клавиши (?)" aria-label="Горячие клавиши" />
+        <Button variant="ghost" size="md" icon={HelpCircle} onClick={() => setHelpOpen(true)} title={t('game.hotkeysHint')} aria-label={t('game.hotkeys')} />
         {fullscreen.supported &&
           <Button
             variant="ghost"
             size="md"
             icon={fullscreen.isFullscreen ? Minimize : Maximize}
             onClick={fullscreen.toggle}
-            title={fullscreen.isFullscreen ? 'Выйти из полноэкранного режима (F)' : 'На весь экран (F)'}
-            aria-label={fullscreen.isFullscreen ? 'Выйти из полноэкранного режима' : 'На весь экран'}
+            title={fullscreen.isFullscreen ? t('game.exitFullscreenHint') : t('game.fullscreenHint')}
+            aria-label={fullscreen.isFullscreen ? t('game.exitFullscreen') : t('game.fullscreen')}
           />}
         <Button variant="ghost" size="md" icon={ArrowLeft} onClick={exit}>
           {exitLabel}
@@ -132,11 +134,11 @@ export function GameStage({ gameName, questions, loading, error, storageKey, onG
             <div>
               {fullscreen.supported && !fullscreen.isFullscreen &&
                 <Button variant="game" icon={Maximize} onClick={fullscreen.toggle}>
-                  На весь экран
+                  {t('game.fullscreen')}
                   <kbd>F</kbd>
                 </Button>}
               <Button variant="game-start" icon={Play} onClick={() => setStartBannerOpen(false)}>
-                Начать
+                {t('common.start')}
                 <kbd>Enter</kbd>
               </Button>
             </div>
@@ -146,10 +148,10 @@ export function GameStage({ gameName, questions, loading, error, storageKey, onG
       {isPaused &&
         <div className='banner pause-banner flex-center'>
           <div className='content flex-center flex-column'>
-            <h1>{'Музыкальная пауза'}</h1>
+            <h1>{t('game.musicPause')}</h1>
             <MusicButton src="/pause4.mp3" autoPlay />
             <Button variant="game" icon={Play} onClick={() => setIsPaused(false)}>
-              Продолжить
+              {t('common.continue')}
               <kbd>Enter</kbd>
             </Button>
           </div>
@@ -158,17 +160,17 @@ export function GameStage({ gameName, questions, loading, error, storageKey, onG
       {result &&
         <div className={`banner ${result === 'win' ? 'win-banner' : 'lose-banner'} flex-center`}>
           <div className="flex-center flex-column">
-            <h1>{result === 'win' ? 'Знатоки победили!!!' : 'Знатоки проиграли!!!'}</h1>
+            <h1>{result === 'win' ? t('game.win') : t('game.lose')}</h1>
             <audio autoPlay={true}>
               <source src={result === 'win' ? '/chgk2_end.mp3' : '/chgk2_no1.mp3'} type="audio/mp3"></source>
             </audio>
             <div className="result-actions">
               <Button variant="game" icon={RotateCcw} onClick={undoResult}>
-                Отменить последний ответ
+                {t('game.undoLast')}
                 <kbd>U</kbd>
               </Button>
               <Button variant="game" icon={RefreshCw} onClick={playAgain}>
-                Сыграть заново
+                {t('game.playAgain')}
               </Button>
               <Button variant="game" icon={ArrowLeft} onClick={() => navigate(exitPath)}>
                 {exitLabel}
@@ -180,8 +182,8 @@ export function GameStage({ gameName, questions, loading, error, storageKey, onG
       {failed &&
         <div className='banner error-banner flex-center'>
           <div className="flex-center flex-column">
-            <h1>{'Ошибка'}</h1>
-            <p>{error ?? 'В этой игре пока нет вопросов'}</p>
+            <h1>{t('common.error')}</h1>
+            <p>{error ?? t('game.noQuestions')}</p>
             <Button variant="game" icon={ArrowLeft} onClick={() => navigate(exitPath)}>
               {exitLabel}
             </Button>

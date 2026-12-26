@@ -3,6 +3,7 @@ import { apiChangePassword, getToken } from '../api/auth';
 import { Lock } from 'react-feather';
 import { Button, useToast } from './ui';
 import { useDocumentTitle } from '../hooks';
+import { useTranslation } from 'react-i18next';
 
 const MIN_PASSWORD_LENGTH = 6;
 
@@ -13,23 +14,24 @@ export function ChangePasswordPage() {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const toast = useToast();
-  useDocumentTitle('Смена пароля');
+  const { t } = useTranslation();
+  useDocumentTitle(t('auth.changePassword.title'));
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
     if (newPassword.length < MIN_PASSWORD_LENGTH) {
-      setError(`Пароль должен быть не короче ${MIN_PASSWORD_LENGTH} символов`);
+      setError(t('auth.passwordTooShort', { min: MIN_PASSWORD_LENGTH }));
       return;
     }
     if (newPassword !== repeatPassword) {
-      setError('Новые пароли не совпадают');
+      setError(t('auth.changePassword.mismatch'));
       return;
     }
     setSaving(true);
     try {
       await apiChangePassword(getToken(), currentPassword, newPassword);
-      toast.success('Пароль изменён');
+      toast.success(t('auth.changePassword.success'));
       setCurrentPassword('');
       setNewPassword('');
       setRepeatPassword('');
@@ -42,10 +44,10 @@ export function ChangePasswordPage() {
 
   return (
     <div className="page-content">
-      <h2 className="page-title">Смена пароля</h2>
+      <h2 className="page-title">{t('auth.changePassword.title')}</h2>
       <form onSubmit={handleSubmit} className="auth-form password-form">
         <div className="auth-field">
-          <label>Текущий пароль</label>
+          <label>{t('auth.changePassword.current')}</label>
           <input
             type="password"
             autoComplete="current-password"
@@ -56,7 +58,7 @@ export function ChangePasswordPage() {
           />
         </div>
         <div className="auth-field">
-          <label>Новый пароль</label>
+          <label>{t('auth.changePassword.new')}</label>
           <input
             type="password"
             autoComplete="new-password"
@@ -66,7 +68,7 @@ export function ChangePasswordPage() {
           />
         </div>
         <div className="auth-field">
-          <label>Повторите новый пароль</label>
+          <label>{t('auth.changePassword.repeat')}</label>
           <input
             type="password"
             autoComplete="new-password"
@@ -77,7 +79,7 @@ export function ChangePasswordPage() {
         </div>
         {error && <p className="auth-error">{error}</p>}
         <Button type="submit" variant="primary" size="md" icon={Lock} className="password-submit" disabled={saving}>
-          {saving ? 'Сохранение...' : 'Сменить пароль'}
+          {saving ? t('common.saving') : t('auth.changePassword.submit')}
         </Button>
       </form>
     </div>

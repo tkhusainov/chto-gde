@@ -4,6 +4,7 @@ import { apiJoinGame } from '../api/games';
 import { ArrowLeft, LogIn } from 'react-feather';
 import { Button } from './ui';
 import { useDocumentTitle } from '../hooks';
+import { useTranslation } from 'react-i18next';
 
 // Accepts "1234 5678", "1234-5678" or a whole player link ending in /play/1234/5678
 function parseCodeAndPin(text: string): { code: string; pin: string } | null {
@@ -12,13 +13,14 @@ function parseCodeAndPin(text: string): { code: string; pin: string } | null {
 }
 
 export function PlayPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [code, setCode] = useState('');
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const pinRef = useRef<HTMLInputElement>(null);
-  useDocumentTitle('Войти в игру');
+  useDocumentTitle(t('play.title'));
 
   function handlePaste(e: React.ClipboardEvent<HTMLInputElement>) {
     const parsed = parseCodeAndPin(e.clipboardData.getData('text'));
@@ -56,13 +58,13 @@ export function PlayPage() {
   return (
     <div className="play-page">
       <div className="auth-back-wrapper">
-        <Button variant="ghost" size="md" icon={ArrowLeft} onClick={() => navigate('/')}>Назад</Button>
+        <Button variant="ghost" size="md" icon={ArrowLeft} onClick={() => navigate('/')}>{t('common.back')}</Button>
       </div>
       <div className="auth-card">
-        <h2 className="auth-title">Войти в игру</h2>
+        <h2 className="auth-title">{t('play.title')}</h2>
         <form onSubmit={handleSubmit} className="auth-form">
           <div className="auth-field">
-            <label>Код игры</label>
+            <label>{t('play.code')}</label>
             <input
               type="text"
               inputMode="numeric"
@@ -106,9 +108,9 @@ export function PlayPage() {
             icon={LogIn}
             disabled={loading || code.length !== 4 || pin.length !== 4}
           >
-            {loading ? 'Поиск...' : 'Войти в игру'}
+            {loading ? t('play.searching') : t('play.submit')}
           </Button>
-          <p className="auth-hint">Код и PIN игры можно вставить одной строкой или ссылкой.</p>
+          <p className="auth-hint">{t('play.pasteHint')}</p>
         </form>
       </div>
     </div>

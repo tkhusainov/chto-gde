@@ -4,6 +4,7 @@ import { AuthUser } from '../../types';
 import { LogIn } from 'react-feather';
 import { Button } from '../ui';
 import { useDocumentTitle } from '../../hooks';
+import { useTranslation } from 'react-i18next';
 
 interface Props {
   onLogin: (user: AuthUser) => void;
@@ -15,7 +16,8 @@ export function LoginForm({ onLogin, onGoRegister }: Props) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  useDocumentTitle('Вход');
+  const { t } = useTranslation();
+  useDocumentTitle(t('auth.login.title'));
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -34,10 +36,10 @@ export function LoginForm({ onLogin, onGoRegister }: Props) {
 
   return (
     <div className="auth-card">
-      <h2 className="auth-title">Вход</h2>
+      <h2 className="auth-title">{t('auth.login.title')}</h2>
       <form onSubmit={handleSubmit} className="auth-form">
         <div className="auth-field">
-          <label>Email</label>
+          <label>{t('auth.email')}</label>
           <input
             type="email"
             value={email}
@@ -47,7 +49,7 @@ export function LoginForm({ onLogin, onGoRegister }: Props) {
           />
         </div>
         <div className="auth-field">
-          <label>Пароль</label>
+          <label>{t('auth.password')}</label>
           <input
             type="password"
             value={password}
@@ -57,16 +59,16 @@ export function LoginForm({ onLogin, onGoRegister }: Props) {
         </div>
         {error && <p className="auth-error">{error}</p>}
         <Button type="submit" variant="game-start" icon={LogIn} disabled={loading}>
-          {loading ? 'Вход...' : 'Войти'}
+          {loading ? t('auth.login.submitting') : t('auth.login.submit')}
         </Button>
       </form>
       <p className="auth-hint">
-        Забыли пароль? Попросите администратора сбросить его — он выдаст вам новый.
+        {t('auth.login.forgotHint')}
       </p>
       <p className="auth-footer">
-        Нет аккаунта?{' '}
+        {t('auth.login.noAccount')}{' '}
         <button type="button" className="auth-link" onClick={onGoRegister}>
-          Зарегистрироваться
+          {t('auth.login.register')}
         </button>
       </p>
     </div>

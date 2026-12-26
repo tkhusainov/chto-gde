@@ -1,6 +1,7 @@
 import { createContext, ReactNode, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertCircle, CheckCircle, Info, X } from 'react-feather';
+import { useTranslation } from 'react-i18next';
 
 type ToastKind = 'success' | 'error' | 'info';
 
@@ -21,6 +22,7 @@ const ICONS = { success: CheckCircle, error: AlertCircle, info: Info };
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const nextId = useRef(1);
+  const { t } = useTranslation();
 
   const dismiss = useCallback((id: number) => {
     setToasts(list => list.filter(t => t.id !== id));
@@ -43,13 +45,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       {createPortal(
         <div className="toast-stack" role="status" aria-live="polite">
-          {toasts.map(t => {
-            const KindIcon = ICONS[t.kind];
+          {toasts.map(item => {
+            const KindIcon = ICONS[item.kind];
             return (
-              <div key={t.id} className={`toast toast-${t.kind}`}>
+              <div key={item.id} className={`toast toast-${item.kind}`}>
                 <KindIcon size={18} aria-hidden="true" />
-                <span className="toast-message">{t.message}</span>
-                <button className="toast-close" onClick={() => dismiss(t.id)} aria-label="Закрыть">
+                <span className="toast-message">{item.message}</span>
+                <button className="toast-close" onClick={() => dismiss(item.id)} aria-label={t('common.close')}>
                   <X size={14} />
                 </button>
               </div>

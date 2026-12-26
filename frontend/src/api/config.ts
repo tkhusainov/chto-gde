@@ -1,3 +1,6 @@
+import i18n from '../i18n';
+import { translateServerError } from '../i18n/serverError';
+
 export const BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:3001';
 
 type RequestOptions = {
@@ -21,18 +24,16 @@ function send(path: string, { method, token, body }: RequestOptions): Promise<Re
   });
 }
 
-// Errors produced by the framework itself (expired token, body too large) come in English
+// The backend sends error codes (see i18n/serverError.ts); errors of the framework itself (expired token, body too large) have none
 async function errorMessage(res: Response, options: RequestOptions, fallbackError: string): Promise<string> {
   if (res.status === 401 && options.token) {
-    return 'Сессия истекла, войдите заново';
+    return i18n.t('errors.sessionExpired');
   }
   if (res.status === 413) {
-    return 'Слишком большой объём данных';
+    return i18n.t('errors.payloadTooLarge');
   }
   const data = await res.json().catch(() => ({}));
-  // ValidationPipe returns a list of messages
-  const message = Array.isArray(data.message) ? data.message.join('; ') : data.message;
-  return message || fallbackError;
+  return translateServerError(data) ?? fallbackError;
 }
 
 export async function request<T>(path: string, options: RequestOptions, fallbackError: string): Promise<T> {

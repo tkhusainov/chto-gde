@@ -5,6 +5,7 @@ import { QuestionAnswer } from "../types";
 import { Button } from "./ui";
 import { ZoomableImage } from "./ZoomableImage";
 import { useHotkeys } from "../hooks";
+import { useTranslation } from 'react-i18next';
 
 type Props = {
     answer: QuestionAnswer;
@@ -12,6 +13,7 @@ type Props = {
 }
 
 export const Answer: React.FC<Props> = ({answer, onClose}) => {
+    const { t } = useTranslation();
     useHotkeys({ Escape: onClose }, { priority: 4 });
 
     return (
@@ -26,10 +28,10 @@ export const Answer: React.FC<Props> = ({answer, onClose}) => {
                     <video controls className="question-image" src={answer.video || answer.image} />
                 }
                 {answer.type === AnswerType.Image && answer.image &&
-                    <ZoomableImage src={answer.image} className="question-image" alt="Ответ" hotkeyPriority={6} />
+                    <ZoomableImage src={answer.image} className="question-image" alt={t('game.answer')} hotkeyPriority={6} />
                 }
                 <Button variant="game" icon={X} onClick={onClose}>
-                    Закрыть
+                    {t('common.close')}
                     <kbd>Esc</kbd>
                 </Button>
             </div>

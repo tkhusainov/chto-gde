@@ -1,4 +1,5 @@
-import { Injectable, ConflictException, NotFoundException, OnModuleInit, Logger, BadRequestException } from '@nestjs/common';
+import { Injectable, OnModuleInit, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../common/app-exception';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import * as bcrypt from 'bcrypt';
@@ -39,11 +40,11 @@ export class UsersService implements OnModuleInit {
   async create(name: string, email: string, password: string, role?: UserRole) {
     const existing = await this.userModel.findOne({ email }).exec();
     if (existing) {
-      throw new ConflictException('Пользователь с таким email уже существует');
+      throw new AppException(HttpStatus.CONFLICT, 'EMAIL_TAKEN');
     }
     const count = await this.userModel.countDocuments();
     if (count >= MAX_USERS) {
-      throw new BadRequestException(`Максимум ${MAX_USERS} пользователей`);
+      throw new AppException(HttpStatus.BAD_REQUEST, 'MAX_USERS', { max: MAX_USERS });
     }
     const hash = await bcrypt.hash(password, BCRYPT_ROUNDS);
     const user = new this.userModel({ name, email, password: hash, role: role || UserRole.Editor });
@@ -59,12 +60,12 @@ export class UsersService implements OnModuleInit {
   async update(id: string, data: { name?: string; email?: string; role?: UserRole }, requestingUserId: string) {
     // Guard against an admin locking everyone (including themselves) out of user management
     if (id === requestingUserId && data.role && data.role !== UserRole.Admin) {
-      throw new BadRequestException('Нельзя снять роль администратора с самого себя');
+      throw new AppException(HttpStatus.BAD_REQUEST, 'CANNOT_DEMOTE_SELF');
     }
     if (data.email) {
       const taken = await this.userModel.exists({ email: data.email, _id: { $ne: id } }).exec();
       if (taken) {
-        throw new ConflictException('Пользователь с таким email уже существует');
+        throw new AppException(HttpStatus.CONFLICT, 'EMAIL_TAKEN');
       }
     }
     const user = await this.userModel
@@ -72,7 +73,7 @@ export class UsersService implements OnModuleInit {
       .select('-password')
       .exec();
     if (!user) {
-      throw new NotFoundException('Пользователь не найден');
+      throw new AppException(HttpStatus.NOT_FOUND, 'USER_NOT_FOUND');
     }
     return toUserDto(user);
   }
@@ -82,7 +83,7 @@ export class UsersService implements OnModuleInit {
     const hash = await bcrypt.hash(password, BCRYPT_ROUNDS);
     const user = await this.userModel.findByIdAndUpdate(id, { password: hash }).exec();
     if (!user) {
-      throw new NotFoundException('Пользователь не найден');
+      throw new AppException(HttpStatus.NOT_FOUND, 'USER_NOT_FOUND');
     }
     return { password };
   }
@@ -90,10 +91,10 @@ export class UsersService implements OnModuleInit {
   async changePassword(id: string, currentPassword: string, newPassword: string): Promise<void> {
     const user = await this.userModel.findById(id).select('+password').exec();
     if (!user) {
-      throw new NotFoundException('Пользователь не найден');
+      throw new AppException(HttpStatus.NOT_FOUND, 'USER_NOT_FOUND');
     }
     if (!(await bcrypt.compare(currentPassword, user.password))) {
-      throw new BadRequestException('Текущий пароль указан неверно');
+      throw new AppException(HttpStatus.BAD_REQUEST, 'WRONG_CURRENT_PASSWORD');
     }
     user.password = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
     await user.save();
@@ -101,11 +102,11 @@ export class UsersService implements OnModuleInit {
 
   async remove(id: string, requestingUserId: string) {
     if (id === requestingUserId) {
-      throw new BadRequestException('Нельзя удалить самого себя');
+      throw new AppException(HttpStatus.BAD_REQUEST, 'CANNOT_DELETE_SELF');
     }
     const user = await this.userModel.findByIdAndDelete(id).exec();
     if (!user) {
-      throw new NotFoundException('Пользователь не найден');
+      throw new AppException(HttpStatus.NOT_FOUND, 'USER_NOT_FOUND');
     }
     await this.gamesService.removeByUserId(id);
     return { success: true };

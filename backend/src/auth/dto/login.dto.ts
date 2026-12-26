@@ -1,9 +1,10 @@
 import { IsEmail, IsString } from 'class-validator';
+import { validationMessage as v } from '../../common/app-exception';
 
 export class LoginDto {
-  @IsEmail({}, { message: 'Некорректный email' })
+  @IsEmail({}, v('INVALID_EMAIL'))
   email: string;
 
-  @IsString({ message: 'Укажите пароль' })
+  @IsString(v('PASSWORD_REQUIRED'))
   password: string;
 }
