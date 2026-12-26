@@ -49,6 +49,8 @@
 
   <script>
     window._decorationsEnabled = '%REACT_APP_DECORATIONS%' !== 'false';
+    // Snow alone can be turned off, e.g. for local runs (see .env.development)
+    window._snowEnabled = '%REACT_APP_SNOW%' !== 'false';
     window._snowActive = false;
     window._garlandActive = false;
     window._garlandInterval = null;
@@ -140,7 +142,7 @@
 
     // Called by the app on every route change; each decoration is switched only when its state changes
     window.setDecorations = function(options) {
-      var snow = window._decorationsEnabled && !!options.snow;
+      var snow = window._decorationsEnabled && window._snowEnabled && !!options.snow;
       var garland = window._decorationsEnabled && !!options.garland;
       if (snow !== window._snowActive) {
         window._snowActive = snow;

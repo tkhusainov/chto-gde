@@ -9,7 +9,8 @@ import { GameProgress } from "../hooks/useGameProgress";
 import { Button } from "./ui";
 import { useTranslation } from 'react-i18next';
 
-const SPIN_DURATION = process.env.REACT_APP_DEV_MODE === 'true' ? 25 : 25000;
+// REACT_APP_SPIN_DURATION_MS shortens the spin for local runs (see .env.development)
+const SPIN_DURATION = process.env.REACT_APP_DEV_MODE === 'true' ? 25 : Number(process.env.REACT_APP_SPIN_DURATION_MS) || 25000;
 
 type Props = {
     questions: Question[];

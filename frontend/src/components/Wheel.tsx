@@ -84,12 +84,13 @@ export const Wheel: React.FC<Props> = ({questionLength, spinDuration, answeredQu
         }
 
         if (spinActive) {
-            const spinRandom = Math.round(Math.random() * 10) - 5; // add randomization: -5 to +5 seconds
+            // Randomize by up to ±20%, so the 25 s spin lasts 20–30 s and a 5 s one 4–6 s
+            const spinRandom = (Math.random() * 0.4 - 0.2) * spinDuration;
             onStart();
 
             setTimeout(() => {
                 setSpinActive(false);
-            }, spinDuration + spinRandom * 1000);
+            }, spinDuration + spinRandom);
         }
     }, [spinDuration, spinActive, onStart, answeredQuestions, questionLength]);
 
