@@ -37,11 +37,20 @@ export function ZoomableImage({ src, alt, className, hotkeyPriority = 5 }: Props
 
   return (
     <div className="zoomable-image">
-      <img src={src} alt={alt} className={className} onClick={() => setZoomed(true)} />
-      <Button variant="game" icon={Maximize2} onClick={() => setZoomed(true)}>
-        {t('game.zoom')}
-        <kbd>Z</kbd>
-      </Button>
+      {/* The frame hugs the picture, so the zoom button sits in its top right corner */}
+      <div className="zoomable-image-frame">
+        <img src={src} alt={alt} className={className} onClick={() => setZoomed(true)} />
+        <Button
+          variant="game"
+          icon={Maximize2}
+          className="zoomable-image-button"
+          onClick={() => setZoomed(true)}
+          aria-label={t('game.zoom')}
+          title={t('game.zoom')}
+        >
+          <kbd>Z</kbd>
+        </Button>
+      </div>
       {zoomed && createPortal(
         // modal-overlay pauses the game hotkeys while the picture is open
         <div className="modal-overlay lightbox" onClick={() => setZoomed(false)} role="dialog" aria-modal="true">

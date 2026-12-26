@@ -32,7 +32,11 @@ function translateCode(code: ServerErrorCode, params: Record<string, string | nu
 }
 
 // Text for an error response of the backend (see backend/src/common/app-exception.ts); undefined if it has no known code
-export function translateServerError(body: ServerErrorBody): string | undefined {
+export function translateServerError(body: ServerErrorBody | null): string | undefined {
+  // A body of JSON null or a plain string has no code to translate
+  if (!body || typeof body !== 'object') {
+    return undefined;
+  }
   if (body.code === 'VALIDATION' && Array.isArray(body.errors) && body.errors.length > 0) {
     return body.errors.map(e => (isServerErrorCode(e) ? translateCode(e) : String(e))).join('; ');
   }

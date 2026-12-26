@@ -52,7 +52,6 @@ export const QuestionView: React.FC<Props> = ({question, onAnswer}) => {
     if (question.type === QuestionType.Text) {
         return (
             <div className="flex-center flex-column my-2">
-                <h1>{question.header}</h1>
                 <div className="text-padding text-break my-2">{question.description}</div>
             </div>
         )

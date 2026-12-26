@@ -16,7 +16,8 @@ type Props = {
     maxIndex: number;
     onAnswer?: (success: boolean) => void;
 }
-const MAX_TIMER = 60;
+// Each blitz sub-question gets its own, shorter timer
+const MAX_TIMER = 20;
 
 export const BlitzSubView: React.FC<Props> = ({question, index, maxIndex, onAnswer}) => {
     const { t } = useTranslation();
@@ -39,7 +40,7 @@ export const BlitzSubView: React.FC<Props> = ({question, index, maxIndex, onAnsw
     }, { priority: 3 });
 
     return (
-        <div className="banner author-banner">
+        <div className="banner author-banner pattern-bg">
             <div>
                 <h1>{index + 1}/{maxIndex}</h1>
                 <h1>{question.header}</h1>

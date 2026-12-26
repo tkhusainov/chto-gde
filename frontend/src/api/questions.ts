@@ -2,8 +2,19 @@ import { request, requestNoContent } from './config';
 import { Question } from '../types';
 import i18n from '../i18n';
 
+// The whole game with its media, for playing it
 export function apiGetQuestions(token: string, gameId: string): Promise<Question[]> {
   return request(`/questions?gameId=${gameId}`, { token }, i18n.t('errors.loadQuestions'));
+}
+
+// The questions without their pictures and videos: enough for the list, and many times lighter
+export function apiGetQuestionSummaries(token: string, gameId: string): Promise<Question[]> {
+  return request(`/questions?gameId=${gameId}&summary=true`, { token }, i18n.t('errors.loadQuestions'));
+}
+
+// One question with its media
+export function apiGetQuestion(token: string, mongoId: string): Promise<Question> {
+  return request(`/questions/${mongoId}`, { token }, i18n.t('errors.loadQuestion'));
 }
 
 export function apiCreateQuestion(token: string, gameId: string, data: Record<string, any>): Promise<Question> {

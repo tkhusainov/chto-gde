@@ -3,7 +3,7 @@ import { Mail, Pause, RotateCcw } from "react-feather";
 import { Question } from "../types";
 import { Wheel } from "./Wheel";
 import { SelectedQuestion } from "./SelectedQuestion";
-import { uniq, without, xor } from "lodash";
+import { uniq, without } from "lodash";
 import { useGameProgress, useHotkeys } from "../hooks";
 import { GameProgress } from "../hooks/useGameProgress";
 import { Button } from "./ui";
@@ -26,6 +26,10 @@ type Props = {
 export type GameHandle = {
     canUndo: boolean;
     undo: () => void;
+    // Something to lose: a question was selected or played (also after a page reload restored it)
+    hasProgress: boolean;
+    // Forgets the saved progress, so the next visit starts a new game
+    resetProgress: () => void;
 };
 
 export const Game = forwardRef<GameHandle, Props>(({questions, storageKey, hotkeysEnabled = true, onWin, onLose, onPause}, ref) => {
@@ -48,22 +52,36 @@ export const Game = forwardRef<GameHandle, Props>(({questions, storageKey, hotke
 
     const [activeQuestion, setActiveQuestion] = useState<Question>();
 
+    // A question counts as played once its envelope is opened: until then the wheel can land on it again
     const openQuestion = useCallback(() => {
         if (selectedQuestionIndex >= 0) {
             setActiveQuestion(questions[selectedQuestionIndex]);
+            // uniq: after an undo the question is opened again and must not be counted twice, Wheel compares the length
+            setProgress((p) => ({...p, completedQuestions: uniq([...p.completedQuestions, selectedQuestionIndex])}));
         }
-    }, [questions, selectedQuestionIndex]);
+    }, [questions, selectedQuestionIndex, setProgress]);
 
-    const moveSelection = useCallback((delta: number) => {
-        setSelectedQuestionIndex((prev) => Math.min(questions.length - 1, Math.max(0, prev + delta)));
-    }, [setSelectedQuestionIndex, questions.length]);
+    // Steps to the next question in that direction that hasn't been played; stays put if there is none
+    const moveSelection = useCallback((delta: 1 | -1) => {
+        setProgress((p) => {
+            const from = p.selectedQuestionIndex >= 0 ? p.selectedQuestionIndex : (delta > 0 ? -1 : questions.length);
+            for (let i = from + delta; i >= 0 && i < questions.length; i += delta) {
+                if (!p.completedQuestions.includes(i)) {
+                    return {...p, selectedQuestionIndex: i};
+                }
+            }
+            return p;
+        });
+    }, [setProgress, questions.length]);
 
     const handleAnswer = useCallback((index: number, success: boolean) => {
         setHistory((h) => [...h, progress]);
         setProgress((p) => ({
             ...p,
-            answeredIndexes: success ? xor(p.answeredIndexes, [index]) : without(p.answeredIndexes, index),
-            failedIndexes: success ? without(p.failedIndexes, index) : xor(p.failedIndexes, [index]),
+            // Sets the result rather than toggling it: answering an answered question again must not take its point away.
+            // A misclick is taken back with undo
+            answeredIndexes: success ? uniq([...p.answeredIndexes, index]) : without(p.answeredIndexes, index),
+            failedIndexes: success ? without(p.failedIndexes, index) : uniq([...p.failedIndexes, index]),
             selectedQuestionIndex: -1,
         }));
         setActiveQuestion(undefined);
@@ -80,14 +98,9 @@ export const Game = forwardRef<GameHandle, Props>(({questions, storageKey, hotke
         setActiveQuestion(undefined);
     }, [history, setProgress]);
 
-    useImperativeHandle(ref, () => ({ canUndo: history.length > 0, undo }), [history.length, undo]);
-
-    useEffect(() => {
-        if (selectedQuestionIndex >= 0) {
-            // uniq: a restored selection must not be counted twice, Wheel compares the length
-            setProgress((p) => ({...p, completedQuestions: uniq([...p.completedQuestions, selectedQuestionIndex])}));
-        }
-    }, [selectedQuestionIndex, setProgress]);
+    const hasProgress = completedQuestions.length > 0 || selectedQuestionIndex >= 0;
+    useImperativeHandle(ref, () => ({ canUndo: history.length > 0, undo, hasProgress, resetProgress: clearProgress }),
+        [history.length, undo, hasProgress, clearProgress]);
 
     // Report the result once per crossing of the threshold, not again after an undo re-renders
     const reported = useRef(false);
@@ -128,7 +141,7 @@ export const Game = forwardRef<GameHandle, Props>(({questions, storageKey, hotke
 
             <div className="wheel-wrapper">
                 {selectedQuestionIndex >= 0 &&
-                <div className="flex-center">
+                <div className="flex-center wheel-question">
                     {t('game.questionNumber', { number: selectedQuestionIndex + 1 })}
                     <Button variant="game" icon={Mail} onClick={openQuestion}>
                         {t('game.openEnvelope')}
@@ -137,6 +150,7 @@ export const Game = forwardRef<GameHandle, Props>(({questions, storageKey, hotke
                 </div>}
                 <Wheel
                     answeredQuestions={completedQuestions}
+                    selectedQuestion={selectedQuestionIndex}
                     questionLength={questions.length}
                     spinDuration={SPIN_DURATION}
                     hotkeysEnabled={hotkeysEnabled && !activeQuestion}

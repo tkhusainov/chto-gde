@@ -8,7 +8,7 @@ import { apiGetUsers } from '../api/users';
 import { UserRole } from '../enums';
 import { ActionsMenu } from './ActionsMenu';
 import { PlayerLinkModal } from './PlayerLinkModal';
-import { Button, EmptyState, TableSkeleton, useConfirm, useToast } from './ui';
+import { BusyOverlay, Button, EmptyState, TableSkeleton, useConfirm, useToast } from './ui';
 import { useDocumentTitle } from '../hooks';
 import { useTranslation } from 'react-i18next';
 
@@ -166,6 +166,8 @@ export function GamesPage() {
 
   return (
     <div className="page-content">
+      {importing && <BusyOverlay message={t('games.importingGame')} />}
+      {exportingId && <BusyOverlay message={t('games.exportingGame', { name: games.find(g => g.id === exportingId)?.name ?? '' })} />}
       <h2 className="page-title">{t('games.title')}</h2>
 
       <div className="games-create-row">
@@ -180,7 +182,7 @@ export function GamesPage() {
         <Button variant="primary" icon={Plus} onClick={createGame} disabled={creating || !newName.trim()}>
           {creating ? t('games.creating') : t('games.add')}
         </Button>
-        <Button icon={Upload} onClick={() => importInputRef.current?.click()} disabled={importing}>
+        <Button icon={Upload} onClick={() => importInputRef.current?.click()} loading={importing}>
           {importing ? t('common.importing') : t('common.import')}
         </Button>
         <input

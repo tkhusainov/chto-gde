@@ -13,8 +13,15 @@ export class QuestionsController {
 
   @UseGuards(JwtAuthGuard)
   @Get()
-  findAll(@Query('gameId') gameId: string | undefined, @Request() req: any) {
-    return this.questionsService.findAll(gameId, req.user._id.toString(), req.user.role);
+  findAll(@Query('gameId') gameId: string | undefined, @Query('summary') summary: string | undefined, @Request() req: any) {
+    // ?summary=true leaves out the media, for pages that only show text
+    return this.questionsService.findAll(gameId, req.user._id.toString(), req.user.role, summary === 'true');
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get(':id')
+  findOne(@Param('id') id: string, @Request() req: any) {
+    return this.questionsService.findOne(id, req.user._id.toString(), req.user.role);
   }
 
   @UseGuards(JwtAuthGuard)

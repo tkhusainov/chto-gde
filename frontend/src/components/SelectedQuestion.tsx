@@ -57,10 +57,12 @@ export const SelectedQuestion: React.FC<Props> = ({index, question, onAnswer}) =
     }, { priority: 1 });
 
     return (
-        <div className="banner author-banner" style={{
-            overflow: 'auto'
-        }}>
-            <h3>{`#${index + 1}`}</h3>
+        <div className="banner author-banner pattern-bg">
+            {/* The title goes next to the number for every question type, not only text questions */}
+            <h1 className="question-title">
+                <span className="question-title-number">{`#${index + 1}`}</span>
+                {question.header && <span className="text-break">{question.header}</span>}
+            </h1>
 
             <Timer
                 seconds={timer.seconds}
@@ -71,7 +73,7 @@ export const SelectedQuestion: React.FC<Props> = ({index, question, onAnswer}) =
             />
 
             {showAuthor && question.author &&
-                <div className="banner author-banner flex-center">
+                <div className="banner author-banner pattern-bg flex-center">
                     <img
                         className="question-image"
                         src={question.author.photo || DEFAULT_AUTHOR_PHOTO}

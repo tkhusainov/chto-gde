@@ -8,6 +8,13 @@ import { UserRole } from '../users/schemas/user.schema';
 import { MAX_QUESTIONS_PER_GAME } from '../config/constants';
 import { validateQuestionMedia } from './question-media';
 
+// Media is stored inline as data URLs and makes up nearly all of a question's size (a game can weigh 10+ MB).
+// Lists that only show text leave it out
+export const MEDIA_PROJECTION = [
+  'image', 'video', 'answer.image', 'answer.video', 'author.photo',
+  'subQuestions.image', 'subQuestions.video', 'subQuestions.answer.image', 'subQuestions.answer.video',
+].map(field => `-${field}`).join(' ');
+
 @Injectable()
 export class QuestionsService {
   constructor(
@@ -15,15 +22,21 @@ export class QuestionsService {
     private readonly gamesService: GamesService,
   ) {}
 
-  async findAll(gameId: string | undefined, requestingUserId: string, requestingUserRole: UserRole): Promise<QuestionDocument[]> {
+  async findAll(gameId: string | undefined, requestingUserId: string, requestingUserRole: UserRole, summary = false): Promise<QuestionDocument[]> {
+    const projection = summary ? MEDIA_PROJECTION : '';
     if (!gameId) {
       if (requestingUserRole !== UserRole.Admin) {
         throw new AppException(HttpStatus.FORBIDDEN, 'NO_ACCESS');
       }
-      return this.questionModel.find().sort(QUESTION_SORT).exec();
+      return this.questionModel.find().select(projection).sort(QUESTION_SORT).exec();
     }
     const game = await this.gamesService.findAccessible(gameId, requestingUserId, requestingUserRole);
-    return this.questionModel.find({ gameId: game._id }).sort(QUESTION_SORT).exec();
+    return this.questionModel.find({ gameId: game._id }).select(projection).sort(QUESTION_SORT).exec();
+  }
+
+  // One question with its media, for the editor and the preview
+  findOne(mongoId: string, requestingUserId: string, requestingUserRole: UserRole): Promise<QuestionDocument> {
+    return this.findAccessibleQuestion(mongoId, requestingUserId, requestingUserRole);
   }
 
   private async findAccessibleQuestion(mongoId: string, requestingUserId: string, requestingUserRole: UserRole): Promise<QuestionDocument> {
@@ -74,7 +87,8 @@ export class QuestionsService {
         updateOne: { filter: { _id: new Types.ObjectId(id) }, update: { $set: { order } } },
       })),
     );
-    return this.questionModel.find({ gameId: game._id }).sort(QUESTION_SORT).exec();
+    // Only the list page reorders, and it shows no media
+    return this.questionModel.find({ gameId: game._id }).select(MEDIA_PROJECTION).sort(QUESTION_SORT).exec();
   }
 
   async remove(mongoId: string, requestingUserId: string, requestingUserRole: UserRole): Promise<void> {

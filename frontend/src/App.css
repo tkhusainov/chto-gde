@@ -18,6 +18,26 @@ body {
   color: white;
 }
 
+/* The start banner's pattern, blurred and faded, behind the game, the author intro and the question.
+   The game screen gets no stacking context of its own: its toolbar must stay above the garland (z-index 99).
+   The banners are fixed with a z-index, so they already have one */
+.pattern-bg {
+  isolation: isolate;
+}
+
+.game-stage::before,
+.pattern-bg::before {
+  content: '';
+  position: fixed;
+  /* Past the edges, so the blur doesn't leave a light frame */
+  inset: -40px;
+  z-index: -1;
+  background-image: url('../public/bg2.jpeg');
+  filter: blur(6px);
+  opacity: 0.18;
+  pointer-events: none;
+}
+
 .banner {
   position: fixed;
   top: 0;
@@ -33,6 +53,13 @@ body {
 
 .start-banner {
   background-image: url('../public/bg2.jpeg');
+}
+
+/* A dark backing, so the title reads over a busy animated picture */
+.banner-title {
+  background: rgba(0, 0, 0, 0.72);
+  padding: 8px 28px;
+  border-radius: 12px;
 }
 
 .start-banner h2 {
@@ -63,12 +90,28 @@ body {
 }
 
 .banner-answer {
+  isolation: isolate;
+}
+
+/* On a layer of its own, so only the picture is blurred, not the answer over it */
+.banner-answer::before {
+  content: '';
+  position: absolute;
+  /* Past the edges, so the blur doesn't leave a light frame */
+  inset: -20px;
+  z-index: -1;
   background-image: url('../public/answer.jpeg');
+  /* Twice the picture's own 311px: fewer, larger tiles */
+  background-size: 622px auto;
+  filter: blur(3px);
+  pointer-events: none;
 }
 
 .author-banner {
   padding: 20px 50px;
   background-color: #282c34;
+  /* A safety net: if the content doesn't fit (big image, zoomed page), it scrolls instead of being cut off */
+  overflow-y: auto;
 }
 
 .text-padding {
@@ -207,19 +250,30 @@ body {
   margin: 50px auto 20px;
 }
 
+/* The selected question line above the wheel */
+.wheel-question {
+  margin-bottom: 28px;
+}
+
 .score-board-item {
-  border: 5px solid white;
+  border: 5px solid;
   font-size: 90px;
   font-weight: bold;
   border-radius: 20px;
+  background-color: #1e2128;
 }
 
+/* Dark panels with coloured digits, in the palette of the rest of the game (yellow titles, amber accents) */
 .score-board-item.expert {
-  background-color: orchid;
+  color: #f5c542;
+  border-color: #f5c542;
+  box-shadow: 0 0 18px rgba(245, 197, 66, 0.25);
 }
 
 .score-board-item.viewer {
-  background-color: navy;
+  color: #6fb3ff;
+  border-color: #6fb3ff;
+  box-shadow: 0 0 18px rgba(111, 179, 255, 0.25);
 }
 
 .content {
@@ -992,7 +1046,8 @@ button > svg {
 }
 
 .btn-game:hover:not(:disabled) {
-  background-color: rgba(255, 255, 255, 0.15);
+  /* Solid, a shade lighter than the button: a see-through hover let the picture behind show through */
+  background-color: #3a3f4b;
 }
 
 .btn-game-correct {
@@ -1071,6 +1126,71 @@ button > svg {
 }
 
 /* Modal (components/ui/Modal.tsx) */
+.game-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.game-loading .spin {
+  color: #f5c542;
+}
+
+.game-loading-title {
+  font-size: 32px;
+  font-weight: 600;
+}
+
+.game-loading-hint {
+  font-size: 18px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.busy-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 360px;
+  padding: 28px 36px;
+  border-radius: 14px;
+  background-color: #1e2128;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: white;
+  text-align: center;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+  animation: pop-in 0.15s ease-out;
+}
+
+.busy-card .spin {
+  color: orange;
+}
+
+.busy-message {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.busy-hint {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation-duration: 3s;
+  }
+}
+
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -1458,11 +1578,15 @@ button > svg {
   display: flex;
   flex-direction: column;
   align-items: center;
+  /* Separates the timer controls from the answer buttons below */
+  margin-bottom: 24px;
 }
 
 .timer-bar {
   width: min(600px, 80vw);
   height: 12px;
+  /* A little air between the bar and the Start/Reset buttons */
+  margin-bottom: 8px;
   border-radius: 6px;
   background-color: rgba(255, 255, 255, 0.12);
   overflow: hidden;
@@ -1500,9 +1624,120 @@ button > svg {
   cursor: zoom-in;
 }
 
+/* The wheel: a gold rim with a soft glow, a hub over the centre and a pointer at the top */
+.wheel-dial {
+  position: relative;
+  display: inline-block;
+  margin: 18px 0 8px;
+  padding: 14px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 62%, rgba(0, 0, 0, 0.35) 100%),
+    conic-gradient(#b8860b, #f5d77a, #b8860b, #8a6414, #f5d77a, #b8860b, #8a6414, #f5d77a, #b8860b);
+  box-shadow:
+    0 0 0 2px rgba(0, 0, 0, 0.5),
+    0 0 36px rgba(245, 197, 66, 0.22),
+    0 14px 40px rgba(0, 0, 0, 0.55);
+  transition: box-shadow 0.6s;
+}
+
+.wheel-dial.spinning {
+  box-shadow:
+    0 0 0 2px rgba(0, 0, 0, 0.5),
+    0 0 60px rgba(245, 197, 66, 0.45),
+    0 14px 40px rgba(0, 0, 0, 0.55);
+}
+
+.wheel-dial canvas {
+  display: block;
+  width: var(--wheel-size);
+  height: var(--wheel-size);
+  max-width: 80vw;
+  max-height: 80vw;
+  border-radius: 50%;
+  /* A dark inner edge, so the sectors look set into the rim */
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.6);
+}
+
+.wheel-hub {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 18%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff3c4, #f5c542 35%, #a8750f 75%, #6b4a08);
+  box-shadow: 0 0 0 3px #1e2128, 0 4px 12px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+.wheel-pointer {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 16px solid transparent;
+  border-right: 16px solid transparent;
+  border-top: 34px solid #fff;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.6));
+  pointer-events: none;
+}
+
+.question-title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0 16px;
+  margin: 8px 0 16px;
+}
+
+.question-title-number {
+  opacity: 0.6;
+}
+
+.zoomable-image-frame {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  /* No gap under the inline image */
+  line-height: 0;
+}
+
+/* The answer picture keeps its spacing, but on the frame, so the button stays in the picture's corner */
+.zoomable-image-frame:has(> .question-image) {
+  margin: 15px 20px;
+}
+
+.zoomable-image-frame > .question-image {
+  margin: 0;
+  /* A wide picture must not push the zoom button in its corner off the screen */
+  max-width: calc(100vw - 140px);
+  object-fit: contain;
+}
+
+.zoomable-image-button.btn-game {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  margin: 0;
+  padding: 6px 8px;
+  font-size: 18px;
+  line-height: 1;
+  border-width: 1px;
+  border-color: rgba(255, 255, 255, 0.6);
+  background-color: rgba(20, 22, 28, 0.7);
+}
+
 .question-view-image {
-  max-width: 70%;
-  max-height: 55vh;
+  /* vw, not %: the frame around the image is as wide as the image itself */
+  max-width: 70vw;
+  /* Leaves room for the timer and the answer buttons below (~720px with the header);
+     on low screens the image shrinks, "Увеличить" shows it full size */
+  max-height: clamp(200px, calc(100vh - 720px), 55vh);
   object-fit: contain;
 }
 

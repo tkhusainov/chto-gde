@@ -1,5 +1,5 @@
 import { ButtonHTMLAttributes, forwardRef } from 'react';
-import { Icon } from 'react-feather';
+import { Icon, Loader } from 'react-feather';
 
 export type ButtonVariant =
   | 'primary' // green: save, create
@@ -17,10 +17,12 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;
   size?: 'sm' | 'md';
   icon?: Icon;
+  // Shows a spinner in place of the icon and disables the button
+  loading?: boolean;
 };
 
 export const Button = forwardRef<HTMLButtonElement, Props>(function Button(
-  { variant = 'secondary', size = 'sm', icon: IconComponent, className, children, type = 'button', ...rest },
+  { variant = 'secondary', size = 'sm', icon: IconComponent, loading = false, className, children, type = 'button', disabled, ...rest },
   ref,
 ) {
   const isGame = variant.startsWith('game');
@@ -30,8 +32,10 @@ export const Button = forwardRef<HTMLButtonElement, Props>(function Button(
     .filter(Boolean)
     .join(' ');
   return (
-    <button ref={ref} type={type} className={classes} {...rest}>
-      {IconComponent && <IconComponent size={iconSize} aria-hidden="true" />}
+    <button ref={ref} type={type} className={classes} disabled={disabled || loading} aria-busy={loading || undefined} {...rest}>
+      {loading
+        ? <Loader className="spin" size={iconSize} aria-hidden="true" />
+        : IconComponent && <IconComponent size={iconSize} aria-hidden="true" />}
       {children}
     </button>
   );

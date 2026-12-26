@@ -35,7 +35,6 @@ export const BlitzView: React.FC<Props> = ({question, onAnswer}) => {
 
     return (
         <div>
-            <h1>{question.header}</h1>
             <p>{question.description}</p>
 
             <Button variant="game" icon={Play} onClick={start}>

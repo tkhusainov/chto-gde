@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useNavigate, useBlocker, BlockerFunction } from 'react-router-dom';
 import { getToken } from '../api/auth';
-import { apiGetQuestions, apiCreateQuestion, apiUpdateQuestion } from '../api/questions';
+import { apiGetQuestion, apiGetQuestionSummaries, apiCreateQuestion, apiUpdateQuestion } from '../api/questions';
 import { QuestionType, AnswerType, questionTypeLabel, answerTypeLabel } from '../enums';
 import { QuestionPreview } from './QuestionPreview';
-import { Button, useConfirm, useToast } from './ui';
+import { BusyOverlay, Button, useConfirm, useToast } from './ui';
 import { useDocumentTitle } from '../hooks';
 import { Question } from '../types';
 import { ArrowLeft, Eye, Save, Trash2, X } from 'react-feather';
@@ -222,18 +222,22 @@ export function QuestionEditPage() {
     if (!gameId) {
       return;
     }
-    apiGetQuestions(token, gameId)
-      .then(questions => {
+    // The light list gives the question's number; only the edited question comes with its media
+    Promise.all([
+      apiGetQuestionSummaries(token, gameId),
+      questionId ? apiGetQuestion(token, questionId) : Promise.resolve(undefined),
+    ])
+      .then(([questions, q]) => {
         if (!questionId) {
           setRowNumber(questions.length + 1);
           return;
         }
-        const idx = questions.findIndex(q => q.id === questionId);
-        if (idx === -1) {
+        const idx = questions.findIndex(item => item.id === questionId);
+        // Not in this game: a link with the id of another game's question
+        if (idx === -1 || !q) {
           setError(t('questionEdit.notFound'));
           return;
         }
-        const q = questions[idx];
         setRowNumber(idx + 1);
         const loadedSubs = q.subQuestions ?? [];
         const subQuestions = [0, 1, 2].map(i => {
@@ -504,7 +508,8 @@ export function QuestionEditPage() {
           </>}
         </div>
         <div className="users-actions question-form-actions">
-          <Button variant="primary" size="md" icon={Save} onClick={handleSave} disabled={saving}>
+          {saving && <BusyOverlay message={t('questionEdit.savingQuestion')} />}
+          <Button variant="primary" size="md" icon={Save} onClick={handleSave} loading={saving}>
             {saving ? t('common.saving') : t('common.save')}
           </Button>
           <Button variant="ghost" size="md" icon={X} onClick={() => navigate(`/games/${gameId}/questions`)}>

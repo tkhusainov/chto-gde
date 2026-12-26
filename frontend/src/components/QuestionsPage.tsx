@@ -2,12 +2,12 @@ import { ChangeEvent, DragEvent, useEffect, useMemo, useRef, useState } from 're
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Edit2, Eye, FileText, Menu, Play, Plus, Trash2, Upload } from 'react-feather';
 import { getToken } from '../api/auth';
-import { apiGetQuestions, apiDeleteQuestion, apiReorderQuestions } from '../api/questions';
+import { apiGetQuestion, apiGetQuestionSummaries, apiDeleteQuestion, apiReorderQuestions } from '../api/questions';
 import { apiGetGame, apiImportQuestions, readGameFile } from '../api/games';
 import { Question } from '../types';
 import { questionTypeLabel, QuestionType } from '../enums';
 import { QuestionPreview } from './QuestionPreview';
-import { Button, EmptyState, TableSkeleton, useConfirm, useToast } from './ui';
+import { BusyOverlay, Button, EmptyState, TableSkeleton, useConfirm, useToast } from './ui';
 import { useDocumentTitle } from '../hooks';
 import i18n from '../i18n';
 import { useTranslation } from 'react-i18next';
@@ -35,7 +35,9 @@ export function QuestionsPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [reordering, setReordering] = useState(false);
   const [importing, setImporting] = useState(false);
-  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
+  // The list has no media, so the preview loads its question in full
+  const [preview, setPreview] = useState<{ question: Question; index: number } | null>(null);
+  const [loadingPreview, setLoadingPreview] = useState(false);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
@@ -46,7 +48,7 @@ export function QuestionsPage() {
     if (!gameId) {
       return;
     }
-    Promise.all([apiGetGame(token, gameId), apiGetQuestions(token, gameId)])
+    Promise.all([apiGetGame(token, gameId), apiGetQuestionSummaries(token, gameId)])
       .then(([game, qs]) => {
         setGameName(game.name);
         setQuestions(qs);
@@ -141,7 +143,7 @@ export function QuestionsPage() {
     setImporting(true);
     try {
       const { imported } = await apiImportQuestions(token, gameId, await readGameFile(file));
-      setQuestions(await apiGetQuestions(token, gameId));
+      setQuestions(await apiGetQuestionSummaries(token, gameId));
       toast.success(t('questions.imported', { imported }));
     } catch (e: any) {
       toast.error(e.message);
@@ -150,10 +152,22 @@ export function QuestionsPage() {
     }
   }
 
+  async function openPreview(q: Question, index: number) {
+    setLoadingPreview(true);
+    try {
+      setPreview({ question: await apiGetQuestion(token, q.id), index });
+    } catch (e: any) {
+      toast.error(e.message);
+    } finally {
+      setLoadingPreview(false);
+    }
+  }
+
   const addQuestion = () => navigate(`/games/${gameId}/questions/new`);
 
   return (
     <div className="page-content">
+      {importing && <BusyOverlay message={t('questions.importingQuestions')} />}
       <div className="questions-header">
         <h2 className="page-title">{gameName ? t('questions.titleWithGame', { name: gameName }) : t('questions.title')}</h2>
         <div className="questions-header-actions">
@@ -175,7 +189,7 @@ export function QuestionsPage() {
         <Button
           icon={Upload}
           onClick={() => importInputRef.current?.click()}
-          disabled={importing}
+          loading={importing}
           title={t('questions.importHint')}
         >
           {importing ? t('common.importing') : t('questions.import')}
@@ -265,7 +279,7 @@ export function QuestionsPage() {
                   <td data-label={t('questions.columns.header')}>{q.header ?? '—'}</td>
                   <td data-label={t('questions.columns.question')} className="question-cell-truncate">{q.description ?? '—'}</td>
                   <td className="users-actions">
-                    <Button icon={Eye} onClick={() => setPreviewIndex(index)} title={t('common.preview')} aria-label={t('common.preview')} />
+                    <Button icon={Eye} onClick={() => openPreview(q, index)} title={t('common.preview')} aria-label={t('common.preview')} />
                     <Button icon={Edit2} onClick={() => navigate(`/games/${gameId}/questions/${q.id}`)}>
                       {t('common.edit')}
                     </Button>
@@ -285,11 +299,12 @@ export function QuestionsPage() {
         </table>
       )}
 
-      {previewIndex !== null && questions[previewIndex] && (
+      {loadingPreview && <BusyOverlay message={t('questions.loadingPreview')} />}
+      {preview && (
         <QuestionPreview
-          question={questions[previewIndex]}
-          index={previewIndex}
-          onClose={() => setPreviewIndex(null)}
+          question={preview.question}
+          index={preview.index}
+          onClose={() => setPreview(null)}
         />
       )}
     </div>

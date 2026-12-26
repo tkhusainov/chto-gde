@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, HelpCircle, Maximize, Minimize, Play, RotateCcw, RefreshCw } from 'react-feather';
+import { ArrowLeft, HelpCircle, Loader, Maximize, Minimize, Play, RotateCcw, RefreshCw } from 'react-feather';
 import { Question } from '../types';
 import { Game, GameHandle } from './Game';
 import { MusicButton } from './MusicButton';
@@ -42,9 +42,10 @@ export function GameStage({ gameName, questions, loading, error, storageKey, onG
   const failed = !!error || noQuestions;
   const bannerOpen = startBannerOpen || isPaused || !!result || failed;
 
+  // Leaving with the button ends the game: its progress is dropped. A reload or the browser's Back keeps it
   const exit = useCallback(async () => {
-    // Nothing to lose before the game starts or after it ends
-    if (!startBannerOpen && !result && !failed) {
+    // Nothing to lose before anything was played or after the game ends (its progress is already cleared then)
+    if (gameRef.current?.hasProgress && !result && !failed) {
       const ok = await confirm({
         title: t('game.exitConfirm.title'),
         message: t('game.exitConfirm.message'),
@@ -54,8 +55,9 @@ export function GameStage({ gameName, questions, loading, error, storageKey, onG
         return;
       }
     }
+    gameRef.current?.resetProgress();
     navigate(exitPath);
-  }, [confirm, navigate, exitPath, startBannerOpen, result, failed, t]);
+  }, [confirm, navigate, exitPath, result, failed, t]);
 
   // Count a play once per round, even if the last answer is undone and the game ends again
   const endReported = useRef(false);
@@ -100,14 +102,19 @@ export function GameStage({ gameName, questions, loading, error, storageKey, onG
 
   if (loading) {
     return (
-      <header className="App-header">
-        <p className="page-placeholder">{t('common.loading')}</p>
+      <header className="App-header game-stage">
+        {/* The whole game comes at once, pictures and videos included, so this can take a while */}
+        <div className="game-loading" role="status" aria-live="polite">
+          <Loader className="spin" size={56} aria-hidden="true" />
+          <div className="game-loading-title">{t('game.loadingQuestions')}</div>
+          <div className="game-loading-hint">{t('game.loadingHint')}</div>
+        </div>
       </header>
     );
   }
 
   return (
-    <header className="App-header">
+    <header className="App-header game-stage">
       <div className="game-toolbar">
         <Button variant="ghost" size="md" icon={HelpCircle} onClick={() => setHelpOpen(true)} title={t('game.hotkeysHint')} aria-label={t('game.hotkeys')} />
         {fullscreen.supported &&
@@ -160,11 +167,10 @@ export function GameStage({ gameName, questions, loading, error, storageKey, onG
       {result &&
         <div className={`banner ${result === 'win' ? 'win-banner' : 'lose-banner'} flex-center`}>
           <div className="flex-center flex-column">
-            <h1>{result === 'win' ? t('game.win') : t('game.lose')}</h1>
-            <audio autoPlay={true}>
-              <source src={result === 'win' ? '/chgk2_end.mp3' : '/chgk2_no1.mp3'} type="audio/mp3"></source>
-            </audio>
+            <h1 className="banner-title">{result === 'win' ? t('game.win') : t('game.lose')}</h1>
             <div className="result-actions">
+              {/* Plays on its own as before; the button turns it off */}
+              <MusicButton src={result === 'win' ? '/chgk2_end.mp3' : '/chgk2_no1.mp3'} autoPlay />
               <Button variant="game" icon={RotateCcw} onClick={undoResult}>
                 {t('game.undoLast')}
                 <kbd>U</kbd>
