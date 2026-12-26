@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Music, VolumeX } from 'react-feather';
 import { Button } from './ui';
 import { useTranslation } from 'react-i18next';
+import { isMuted, useMuted } from '../sound/soundSettings';
 
 type Props = {
   src: string;
@@ -14,9 +15,11 @@ export function MusicButton({ src, autoPlay = false, label }: Props) {
   const { t } = useTranslation();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [muted] = useMuted();
 
   useEffect(() => {
     const audio = new Audio(src);
+    audio.muted = isMuted();
     audioRef.current = audio;
     const onPlay = () => setPlaying(true);
     const onStop = () => setPlaying(false);
@@ -34,6 +37,13 @@ export function MusicButton({ src, autoPlay = false, label }: Props) {
       audio.removeEventListener('ended', onStop);
     };
   }, [src, autoPlay]);
+
+  // The sound switch in the toolbar silences the music without stopping it
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.muted = muted;
+    }
+  }, [muted, src]);
 
   const toggle = () => {
     const audio = audioRef.current;

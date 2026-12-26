@@ -9,6 +9,7 @@ import { Button } from "./ui";
 import { useCountdown, useHotkeys } from "../hooks";
 import { hasAnswer } from "../utils/hasAnswer";
 import { useTranslation } from 'react-i18next';
+import { useMuted } from '../sound/soundSettings';
 
 type Props = {
     index: number;
@@ -23,6 +24,7 @@ type PlayStatus = "STOPPED" | "PLAYING" | "PAUSED";
 
 export const SelectedQuestion: React.FC<Props> = ({index, question, onAnswer}) => {
     const { t } = useTranslation();
+    const [muted] = useMuted();
     const [authorOpen, setAuthorOpen] = useState(true);
     const [answerVisible, setAnswerVisible] = useState<boolean>(false);
     const [sigStatus, setSigStatus] = useState<PlayStatus>("STOPPED");
@@ -95,12 +97,14 @@ export const SelectedQuestion: React.FC<Props> = ({index, question, onAnswer}) =
                 </div>}
 
             <Sound
+                volume={muted ? 0 : 100}
                 url="/chgk2_sig1.mp3"
                 onFinishedPlaying={() => setSigStatus('STOPPED')}
                 playStatus={sigStatus}
             />
 
             <Sound
+                volume={muted ? 0 : 100}
                 url="/chgk2_gong.mp3"
                 onFinishedPlaying={() => setGongStatus('STOPPED')}
                 playStatus={gongStatus}

@@ -14,6 +14,7 @@ const KEYS = [
   ['U', 'hotkeys.undo'],
   ['P', 'hotkeys.musicPause'],
   ['F', 'hotkeys.fullscreen'],
+  ['M', 'hotkeys.mute'],
   ['↑ / ↓', 'hotkeys.selectQuestion'],
   ['?', 'hotkeys.help'],
   ['Esc', 'hotkeys.closeWindow'],

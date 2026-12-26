@@ -6,6 +6,7 @@ import { Button } from "./ui";
 import { ZoomableImage } from "./ZoomableImage";
 import { useHotkeys } from "../hooks";
 import { useTranslation } from 'react-i18next';
+import { useMuted } from '../sound/soundSettings';
 
 type Props = {
     answer: QuestionAnswer;
@@ -14,11 +15,12 @@ type Props = {
 
 export const Answer: React.FC<Props> = ({answer, onClose}) => {
     const { t } = useTranslation();
+    const [muted] = useMuted();
     useHotkeys({ Escape: onClose }, { priority: 4 });
 
     return (
         <div className="banner banner-answer flex-center">
-            <audio autoPlay={true}>
+            <audio autoPlay={true} muted={muted}>
                 <source src="/chgk2_gong.mp3" type="audio/mp3"></source>
             </audio>
             <div>

@@ -8,6 +8,9 @@ import { useGameProgress, useHotkeys } from "../hooks";
 import { GameProgress } from "../hooks/useGameProgress";
 import { Button } from "./ui";
 import { useTranslation } from 'react-i18next';
+import { ScoreValue } from "./ScoreValue";
+import { EnvelopeReveal } from "./EnvelopeReveal";
+import { playCorrect, playWrong } from "../sound/effects";
 
 // REACT_APP_SPIN_DURATION_MS shortens the spin for local runs (see .env.development)
 const SPIN_DURATION = process.env.REACT_APP_DEV_MODE === 'true' ? 25 : Number(process.env.REACT_APP_SPIN_DURATION_MS) || 25000;
@@ -53,9 +56,13 @@ export const Game = forwardRef<GameHandle, Props>(({questions, storageKey, hotke
     const [activeQuestion, setActiveQuestion] = useState<Question>();
 
     // A question counts as played once its envelope is opened: until then the wheel can land on it again
+    // Counts the opened envelopes: each one plays the opening animation once
+    const [envelopes, setEnvelopes] = useState(0);
+
     const openQuestion = useCallback(() => {
         if (selectedQuestionIndex >= 0) {
             setActiveQuestion(questions[selectedQuestionIndex]);
+            setEnvelopes((n) => n + 1);
             // uniq: after an undo the question is opened again and must not be counted twice, Wheel compares the length
             setProgress((p) => ({...p, completedQuestions: uniq([...p.completedQuestions, selectedQuestionIndex])}));
         }
@@ -75,6 +82,11 @@ export const Game = forwardRef<GameHandle, Props>(({questions, storageKey, hotke
     }, [setProgress, questions.length]);
 
     const handleAnswer = useCallback((index: number, success: boolean) => {
+        if (success) {
+            playCorrect();
+        } else {
+            playWrong();
+        }
         setHistory((h) => [...h, progress]);
         setProgress((p) => ({
             ...p,
@@ -135,8 +147,8 @@ export const Game = forwardRef<GameHandle, Props>(({questions, storageKey, hotke
             <div className="scoreboard">
                 <div>{t('game.experts')}</div>
                 <div>{t('game.viewers')}</div>
-                <div className="score-board-item expert" data-testid="score-experts">{answeredIndexes.length}</div>
-                <div className="score-board-item viewer" data-testid="score-viewers">{failedIndexes.length}</div>
+                <ScoreValue className="score-board-item expert" testId="score-experts" value={answeredIndexes.length} />
+                <ScoreValue className="score-board-item viewer" testId="score-viewers" value={failedIndexes.length} />
             </div>
 
             <div className="wheel-wrapper">
@@ -161,6 +173,7 @@ export const Game = forwardRef<GameHandle, Props>(({questions, storageKey, hotke
             {activeQuestion &&
                 <SelectedQuestion question={activeQuestion} index={selectedQuestionIndex} onAnswer={handleAnswer} />
             }
+            {activeQuestion && envelopes > 0 && <EnvelopeReveal key={envelopes} />}
 
             <div className="buttons-in-game">
                 {history.length > 0 &&

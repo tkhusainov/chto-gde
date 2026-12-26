@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, HelpCircle, Loader, Maximize, Minimize, Play, RotateCcw, RefreshCw } from 'react-feather';
+import { ArrowLeft, HelpCircle, Loader, Maximize, Minimize, Play, RotateCcw, RefreshCw, Volume2, VolumeX } from 'react-feather';
 import { Question } from '../types';
 import { Game, GameHandle } from './Game';
 import { MusicButton } from './MusicButton';
@@ -8,6 +8,8 @@ import { HotkeysHelp } from './HotkeysHelp';
 import { Button, useConfirm } from './ui';
 import { useDocumentTitle, useFullscreen, useHotkeys } from '../hooks';
 import { useTranslation } from 'react-i18next';
+import { useMuted } from '../sound/soundSettings';
+import { Confetti } from './Confetti';
 
 type Props = {
   gameName: string | null;
@@ -87,8 +89,11 @@ export function GameStage({ gameName, questions, loading, error, storageKey, onG
   }, []);
 
   // Keys that work everywhere in the game
+  const [muted, toggleMuted] = useMuted();
+
   useHotkeys({
     KeyF: fullscreen.supported && fullscreen.toggle,
+    KeyM: toggleMuted,
     Slash: () => setHelpOpen(true),
   }, { priority: 100 });
 
@@ -117,6 +122,15 @@ export function GameStage({ gameName, questions, loading, error, storageKey, onG
     <header className="App-header game-stage">
       <div className="game-toolbar">
         <Button variant="ghost" size="md" icon={HelpCircle} onClick={() => setHelpOpen(true)} title={t('game.hotkeysHint')} aria-label={t('game.hotkeys')} />
+        <Button
+          variant="ghost"
+          size="md"
+          icon={muted ? VolumeX : Volume2}
+          onClick={toggleMuted}
+          title={muted ? t('game.soundOnHint') : t('game.soundOffHint')}
+          aria-label={muted ? t('game.soundOn') : t('game.soundOff')}
+          aria-pressed={muted}
+        />
         {fullscreen.supported &&
           <Button
             variant="ghost"
@@ -167,6 +181,7 @@ export function GameStage({ gameName, questions, loading, error, storageKey, onG
 
       {result &&
         <div className={`banner ${result === 'win' ? 'win-banner' : 'lose-banner'} flex-center`}>
+          {result === 'win' && <Confetti />}
           <div className="flex-center flex-column">
             <h1 className="banner-title">{result === 'win' ? t('game.win') : t('game.lose')}</h1>
             <div className="result-actions">

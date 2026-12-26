@@ -1979,6 +1979,165 @@ button > svg {
   }
 }
 
+/* Game effects */
+
+/* The scoreboard number jumps and flashes when the score changes */
+.score-bump {
+  animation: score-bump 0.6s ease-out;
+}
+
+@keyframes score-bump {
+  0% { transform: scale(1); filter: brightness(1); }
+  25% { transform: scale(1.25); filter: brightness(1.8); }
+  60% { transform: scale(0.95); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+
+/* The pointer flicks back as a sector border passes; it hangs from its top edge */
+.wheel-pointer {
+  transform-origin: 50% 0;
+}
+
+.wheel-pointer.flick {
+  animation: pointer-flick 0.14s ease-out;
+}
+
+@keyframes pointer-flick {
+  0% { transform: translateX(-50%) rotate(0deg); }
+  35% { transform: translateX(-50%) rotate(16deg); }
+  100% { transform: translateX(-50%) rotate(0deg); }
+}
+
+/* An envelope opening over the question for a moment */
+.envelope-reveal {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(20, 22, 28, 0.85);
+  pointer-events: none;
+  animation: envelope-fade 1.1s ease-in forwards;
+}
+
+.envelope {
+  position: relative;
+  width: 220px;
+  height: 140px;
+  perspective: 600px;
+  animation: envelope-in 0.3s ease-out;
+}
+
+.envelope-body {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  background: linear-gradient(160deg, #f3e2b3, #d9bf7c);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  /* The front pocket: the letter rises from behind it */
+  clip-path: polygon(0 0, 50% 55%, 100% 0, 100% 100%, 0 100%);
+  z-index: 2;
+}
+
+.envelope-flap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 60%;
+  background: #caa95f;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: 50% 0;
+  z-index: 3;
+  animation: envelope-flap 0.35s 0.25s ease-in forwards;
+}
+
+.envelope-letter {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 10%;
+  height: 80%;
+  border-radius: 4px;
+  background: repeating-linear-gradient(#fffdf5 0 14px, #e6e0cc 14px 15px);
+  z-index: 1;
+  animation: envelope-letter 0.4s 0.5s ease-out forwards;
+}
+
+@keyframes envelope-in {
+  from { transform: scale(0.6); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes envelope-flap {
+  to { transform: rotateX(180deg); z-index: 0; }
+}
+
+@keyframes envelope-letter {
+  to { transform: translateY(-60%); }
+}
+
+@keyframes envelope-fade {
+  0%, 75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* The answer comes in softly after the gong */
+.banner-answer > div {
+  animation: answer-in 0.5s ease-out;
+}
+
+@keyframes answer-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Time is up: the edges of the screen flash red */
+.time-up-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  pointer-events: none;
+  box-shadow: inset 0 0 120px 40px rgba(255, 40, 40, 0.75);
+  animation: time-up-flash 1.6s ease-out forwards;
+}
+
+@keyframes time-up-flash {
+  0%, 30% { opacity: 1; }
+  15% { opacity: 0.4; }
+  100% { opacity: 0; }
+}
+
+.confetti {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* No moving effects for people who turned motion down in their system */
+@media (prefers-reduced-motion: reduce) {
+  .score-bump,
+  .wheel-pointer.flick,
+  .banner-answer > div,
+  .envelope,
+  .envelope-flap,
+  .envelope-letter {
+    animation: none;
+  }
+
+  .envelope-reveal {
+    display: none;
+  }
+
+  /* A calm red edge instead of a flash */
+  .time-up-flash {
+    animation-timing-function: linear;
+  }
+}
+
 /* Phones: smaller background tiles, the answer, the author card and the home page fitted to a narrow screen.
    Last in the file, so these rules win over the ones above */
 /* The tiles are half the size, so more than one or two fit on the screen */

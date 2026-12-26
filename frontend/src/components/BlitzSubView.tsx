@@ -9,6 +9,7 @@ import { Button } from "./ui";
 import { useCountdown, useHotkeys } from "../hooks";
 import { hasAnswer } from "../utils/hasAnswer";
 import { useTranslation } from 'react-i18next';
+import { useMuted } from '../sound/soundSettings';
 
 type Props = {
     question: SubQuestion;
@@ -21,6 +22,7 @@ const MAX_TIMER = 20;
 
 export const BlitzSubView: React.FC<Props> = ({question, index, maxIndex, onAnswer}) => {
     const { t } = useTranslation();
+    const [muted] = useMuted();
     const [answerVisible, setAnswerVisible] = useState(false);
     const [sigStatus, setSigStatus] = useState<"STOPPED" | "PLAYING" | "PAUSED">("STOPPED");
 
@@ -60,6 +62,7 @@ export const BlitzSubView: React.FC<Props> = ({question, index, maxIndex, onAnsw
             </div>
 
             <Sound
+                volume={muted ? 0 : 100}
                 url="/chgk2_sig1.mp3"
                 onFinishedPlaying={() => setSigStatus('STOPPED')}
                 playStatus={sigStatus}

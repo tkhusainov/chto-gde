@@ -3,6 +3,7 @@ import { Question } from "../types";
 import { BlitzView } from "./BlitzView";
 import { ZoomableImage } from "./ZoomableImage";
 import { useTranslation } from 'react-i18next';
+import { useMuted } from '../sound/soundSettings';
 
 type Props = {
     question: Question;
@@ -11,6 +12,7 @@ type Props = {
 
 export const QuestionView: React.FC<Props> = ({question, onAnswer}) => {
     const { t } = useTranslation();
+    const [muted] = useMuted();
 
     if (question.type === QuestionType.Image) {
         return (
@@ -36,7 +38,7 @@ export const QuestionView: React.FC<Props> = ({question, onAnswer}) => {
         return (
             <div>
                 <p className="text-padding text-break">{question.description}</p>
-                <audio controls>
+                <audio controls muted={muted}>
                     <source src="/yashik.mp3" type="audio/mp3"></source>
                 </audio>
             </div>

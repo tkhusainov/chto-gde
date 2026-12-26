@@ -24,6 +24,9 @@ jest.mock('./SelectedQuestion', () => {
   };
 });
 
+jest.mock('../sound/effects', () => ({ playCorrect: jest.fn(), playWrong: jest.fn() }));
+const effects = jest.requireMock('../sound/effects');
+
 const questions: Question[] = [1, 2, 3, 4, 5].map((n) => ({ id: String(n), type: QuestionType.Text, header: `Q${n}` }));
 
 function setup() {
@@ -48,6 +51,28 @@ function play(n: number, answer: 'correct' | 'wrong') {
 }
 
 describe('Game', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    jest.clearAllMocks();
+  });
+
+  it('plays a different sound for a right and a wrong answer', () => {
+    setup();
+    play(1, 'correct');
+    expect(effects.playCorrect).toHaveBeenCalledTimes(1);
+    expect(effects.playWrong).not.toHaveBeenCalled();
+    play(2, 'wrong');
+    expect(effects.playWrong).toHaveBeenCalledTimes(1);
+  });
+
+  it('animates a score only when it changes', () => {
+    setup();
+    expect(screen.getByTestId('score-experts')).not.toHaveClass('score-bump');
+    play(1, 'correct');
+    expect(screen.getByTestId('score-experts')).toHaveClass('score-bump');
+    expect(screen.getByTestId('score-viewers')).not.toHaveClass('score-bump');
+  });
+
   it('counts a question as played only once its envelope is opened', () => {
     setup();
     fireEvent.click(screen.getByText('land on 3'));
