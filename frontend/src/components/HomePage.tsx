@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { LogIn, Play } from 'react-feather';
 import { useDocumentTitle, useServerStatus } from '../hooks';
 import { ServerStatus } from './ServerStatus';
+import { AppVersion } from './AppVersion';
 import { useTranslation } from 'react-i18next';
 
 export function HomePage() {
@@ -22,6 +23,7 @@ export function HomePage() {
         </button>
       </div>
       <ServerStatus status={server.status} attempt={server.attempt} hideWhenOk />
+      <AppVersion />
     </div>
   );
 }

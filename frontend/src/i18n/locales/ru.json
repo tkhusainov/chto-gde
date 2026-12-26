@@ -57,6 +57,14 @@
     "play": "Играть",
     "login": "Войти"
   },
+  "appVersion": {
+    "version": "v{{version}}",
+    "devServer": "dev-сервер",
+    "titleVersion": "Версия {{version}}",
+    "titleCommit": "Коммит {{commit}}",
+    "titleDeployed": "Деплой {{date}}",
+    "titleDevServer": "Запущено локально через npm start, не задеплоено"
+  },
   "auth": {
     "email": "Email",
     "password": "Пароль",
