@@ -73,9 +73,9 @@ export const SelectedQuestion: React.FC<Props> = ({index, question, onAnswer}) =
             />
 
             {showAuthor && question.author &&
-                <div className="banner author-banner pattern-bg flex-center">
+                <div className="banner author-banner author-intro pattern-bg flex-center">
                     <img
-                        className="question-image"
+                        className="question-image author-photo"
                         src={question.author.photo || DEFAULT_AUTHOR_PHOTO}
                         alt="Author_photo"
                         onError={e => {

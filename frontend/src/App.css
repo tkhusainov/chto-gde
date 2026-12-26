@@ -91,12 +91,25 @@ body {
 
 .banner-answer {
   isolation: isolate;
+  /* A long answer scrolls. Centred with auto margins, not align-items, so a too tall answer
+     grows downwards and its top stays reachable */
+  overflow-y: auto;
+  align-items: flex-start;
+  padding: 20px 0;
+  box-sizing: border-box;
+}
+
+.banner-answer > div,
+.author-intro > * {
+  margin-top: auto;
+  margin-bottom: auto;
 }
 
 /* On a layer of its own, so only the picture is blurred, not the answer over it */
 .banner-answer::before {
   content: '';
-  position: absolute;
+  /* Fixed, not absolute: it stays put while a long answer scrolls and doesn't add to the scroll height */
+  position: fixed;
   /* Past the edges, so the blur doesn't leave a light frame */
   inset: -20px;
   z-index: -1;
@@ -105,6 +118,12 @@ body {
   background-size: 622px auto;
   filter: blur(3px);
   pointer-events: none;
+}
+
+
+.author-intro {
+  /* Same as the answer: a too tall card grows downwards, so its top isn't cut off */
+  align-items: flex-start;
 }
 
 .author-banner {
@@ -303,6 +322,11 @@ body {
   z-index: 100; /* above the garland and corner decorations (z-index 99) */
 }
 
+/* Solid, so it reads over the fir branches in the corner on the player pages */
+.auth-back-wrapper .btn-ghost {
+  background-color: rgba(20, 22, 28, 0.85);
+}
+
 /* Home page */
 .home-page {
   min-height: 100vh;
@@ -487,8 +511,10 @@ body {
   border: 2px solid rgba(255, 165, 0, 0.4);
   border-radius: 16px;
   padding: 40px 48px;
-  width: 360px;
-  max-width: 90vw;
+  /* The padding counts in the width, so the card never gets wider than the screen */
+  box-sizing: border-box;
+  width: 456px;
+  max-width: calc(100vw - 24px);
 }
 
 .auth-title {
@@ -1942,12 +1968,159 @@ button > svg {
   }
 
   .auth-back-wrapper {
-    top: 12px;
+    /* Below the garland (36px) on the player pages */
+    top: 44px;
     left: 12px;
   }
 
   .game-toolbar {
     top: 8px;
     right: 8px;
+  }
+}
+
+/* Phones: smaller background tiles, the answer, the author card and the home page fitted to a narrow screen.
+   Last in the file, so these rules win over the ones above */
+/* The tiles are half the size, so more than one or two fit on the screen */
+@media (max-width: 760px) {
+  .start-banner,
+  .game-stage::before,
+  .pattern-bg::before {
+    background-size: 330px auto;
+  }
+
+  .game-stage::before,
+  .pattern-bg::before {
+    /* Less blur for the smaller picture */
+    filter: blur(4px);
+  }
+
+  .banner-answer::before {
+    background-size: 311px auto;
+  }
+
+  .answer-text {
+    font-size: 22px;
+    padding: 0 16px;
+    max-width: calc(100vw - 32px);
+  }
+
+  .banner-answer .question-image {
+    margin: 15px auto;
+    max-width: calc(100vw - 32px);
+    max-height: 50vh;
+  }
+
+  /* The author's name and the button go under the photo, not beside it */
+  .author-banner {
+    padding: 20px 16px;
+  }
+
+  .author-intro {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  /* Auto margins above the photo and below the name only, so the card is centred as one block */
+  .author-intro .author-photo {
+    margin: auto auto 16px;
+    max-width: 100%;
+    max-height: 50vh;
+  }
+
+  .author-intro .question-author-name {
+    margin: 0 0 auto;
+  }
+
+  .home-title {
+    font-size: 34px;
+    letter-spacing: 2px;
+    text-align: center;
+  }
+
+  /* One under the other, the same width */
+  .home-buttons {
+    flex-direction: column;
+    align-items: stretch;
+    width: min(320px, calc(100vw - 48px));
+  }
+
+  /* The game on a phone: everything from the scoreboard to the spin button fits on one screen */
+  .btn-game,
+  .btn-game-correct,
+  .btn-game-failed,
+  .btn-game-start {
+    margin: 6px;
+    padding: 8px 14px;
+    font-size: 17px;
+  }
+
+  /* Undo and pause in a row of their own under the toolbar, not over the scoreboard */
+  .buttons-in-game {
+    left: 0;
+    right: 0;
+    margin: 48px 0 0;
+    justify-content: center;
+  }
+
+  .scoreboard {
+    gap: 12px;
+    margin: 100px auto 8px;
+  }
+
+  .score-board-item {
+    font-size: 56px;
+    border-width: 4px;
+    border-radius: 14px;
+  }
+
+  .wheel-question {
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+    font-size: 18px;
+  }
+
+  .wheel-dial {
+    margin-top: 10px;
+    padding: 10px;
+  }
+
+  .wheel-dial canvas {
+    max-width: 66vw;
+    max-height: 66vw;
+  }
+
+  /* The question, the author and blitz screens start below the toolbar */
+  .author-banner {
+    padding-top: 56px;
+  }
+
+  .text-padding {
+    font-size: 22px;
+    padding: 0 8px;
+  }
+
+  .question-title {
+    font-size: 24px;
+  }
+
+  .timer-display {
+    font-size: 40px;
+  }
+
+  /* Pictures in a question take the whole width of the phone */
+  .question-view-image {
+    max-width: calc(100vw - 32px);
+  }
+
+  .auth-card {
+    padding: 28px 20px;
+  }
+
+  /* Music pause, blitz numbers, errors */
+  .banner h1 {
+    font-size: 26px;
+    padding: 0 12px;
   }
 }

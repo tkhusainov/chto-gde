@@ -12,7 +12,7 @@ export function HomePage() {
   useDocumentTitle(null);
 
   return (
-    <div className="home-page">
+    <div className="home-page pattern-bg">
       <h1 className="home-title">{t('app.title')}</h1>
       <div className="home-buttons">
         <button className="home-btn home-btn-play" onClick={() => navigate('/play')}>

@@ -156,7 +156,7 @@ export function GameStage({ gameName, questions, loading, error, storageKey, onG
       {isPaused &&
         <div className='banner pause-banner flex-center'>
           <div className='content flex-center flex-column'>
-            <h1>{t('game.musicPause')}</h1>
+            <h1 className="banner-title">{t('game.musicPause')}</h1>
             <MusicButton src="/pause4.mp3" autoPlay />
             <Button variant="game" icon={Play} onClick={() => setIsPaused(false)}>
               {t('common.continue')}
