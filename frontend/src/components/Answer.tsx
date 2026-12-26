@@ -22,7 +22,7 @@ export const Answer: React.FC<Props> = ({answer, onClose}) => {
                 <source src="/chgk2_gong.mp3" type="audio/mp3"></source>
             </audio>
             <div>
-                <div className="text-padding text-bg text-break" >{answer.description}</div>
+                <div className="answer-text text-padding text-bg text-break">{answer.description}</div>
                 {answer.type === AnswerType.Video && (answer.video || answer.image) &&
                     // The editor saves answer videos in `video`; older data kept them in `image`
                     <video controls className="question-image" src={answer.video || answer.image} />
