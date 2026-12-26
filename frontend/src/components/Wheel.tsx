@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Roulette, RouletteItem, useRoulette } from "react-hook-roulette";
 import { RefreshCw, Square } from "react-feather";
 import { useHotkeys } from "../hooks";
@@ -30,6 +30,13 @@ const SELECTED_LABEL_COLOR = '#ffffff';
 const DISPLAY_SIZE = 380;
 const CANVAS_SIZE = DISPLAY_SIZE * 2;
 
+// Full speed in degrees per frame. The library slows down by `deceleration` degrees per frame on each frame,
+// so the slowdown takes a number of frames: its length in seconds depends on the screen's frame rate
+const MAX_SPEED = 10;
+const DEFAULT_FRAME_RATE = 60;
+// The wheel coasts to a stop over the last part of the spin: 5 s of a 25 s spin, 2 s of a local 5 s one
+const slowdownMs = (spinDuration: number) => Math.min(5000, spinDuration * 0.4);
+
 export const Wheel: React.FC<Props> = ({questionLength, spinDuration, answeredQuestions = [], selectedQuestion = -1, hotkeysEnabled = true, onSpinEnded}) => {
     const { t } = useTranslation();
     const items: RouletteItem[] = useMemo(() => {
@@ -49,6 +56,13 @@ export const Wheel: React.FC<Props> = ({questionLength, spinDuration, answeredQu
     }, [questionLength, answeredQuestions, selectedQuestion]);
 
     const [spinActive, setSpinActive] = useState(false);
+    // Slowing down after a stop: a new spin can't start until the wheel has stopped
+    const [settling, setSettling] = useState(false);
+
+    const stopSpin = useCallback(() => {
+        setSpinActive(false);
+        setSettling(true);
+    }, []);
 
     const onSpinEnd = useCallback((value: string) => {
         let actualIndex = +value - 1;
@@ -57,11 +71,17 @@ export const Wheel: React.FC<Props> = ({questionLength, spinDuration, answeredQu
             actualIndex = (actualIndex + 1) % questionLength;
         }
 
+        setSettling(false);
         onSpinEnded(actualIndex);
     }, [answeredQuestions, questionLength, onSpinEnded]);
 
+    const slowdown = slowdownMs(spinDuration);
+    const frameRate = useFrameRate();
+
     const { roulette, onStart, onStop } = useRoulette({ items, onSpinEnd, options: {
-        maxSpeed: 10,
+        maxSpeed: MAX_SPEED,
+        // From full speed to a stop in `slowdown` ms instead of the library's 10 frames
+        deceleration: MAX_SPEED / (slowdown / 1000 * frameRate),
         rotationDirection: 'counterclockwise',
         size: CANVAS_SIZE,
         // The question under the pointer at the top wins (0° is the right, angles go counterclockwise)
@@ -90,10 +110,34 @@ export const Wheel: React.FC<Props> = ({questionLength, spinDuration, answeredQu
     const allPlayed = answeredQuestions.length === questionLength;
 
     const onClick = useCallback(() => {
-        setSpinActive((prev) => !prev);
-    }, []);
+        if (spinActive) {
+            stopSpin();
+        } else if (!settling) {
+            setSpinActive(true);
+        }
+    }, [spinActive, settling, stopSpin]);
 
-    useHotkeys({ KeyS: !allPlayed && onClick }, { enabled: hotkeysEnabled });
+    useHotkeys({ KeyS: !allPlayed && !settling && onClick }, { enabled: hotkeysEnabled });
+
+    // The library writes the numbers along the radius. Stand them upright instead, bottom towards the centre,
+    // like the numbers of a clock face. Its only fillText is the label one, drawn after rotating the context
+    // so that x points outwards: a further quarter turn puts the top of the text outwards.
+    // A layout effect, so it is in place before the library's first draw
+    useLayoutEffect(() => {
+        const context = roulette.canvasRef.current?.getContext('2d') as (CanvasRenderingContext2D & { uprightLabels?: boolean }) | null | undefined;
+        if (!context || context.uprightLabels) {
+            return;
+        }
+        context.uprightLabels = true;
+        const fillText = context.fillText.bind(context);
+        context.fillText = (text: string, x: number, y: number, maxWidth?: number) => {
+            context.save();
+            context.rotate(Math.PI / 2);
+            context.textAlign = 'center';
+            fillText(text, x, y, maxWidth);
+            context.restore();
+        };
+    }, [roulette.canvasRef]);
 
     // Read through refs, so that only a start or a stop of the spin re-runs the timer effect below
     const startRef = useRef(onStart);
@@ -107,17 +151,16 @@ export const Wheel: React.FC<Props> = ({questionLength, spinDuration, answeredQu
         }
 
         if (spinActive) {
-            // Randomize by up to ±20%, so the 25 s spin lasts 20–30 s and a 5 s one 4–6 s
+            // Randomize by up to ±20%, so the 25 s spin lasts 20–30 s and a 5 s one 4–6 s,
+            // the slowdown at the end included
             const spinRandom = (Math.random() * 0.4 - 0.2) * spinDuration;
             startRef.current();
 
-            const id = setTimeout(() => {
-                setSpinActive(false);
-            }, spinDuration + spinRandom);
+            const id = setTimeout(stopSpin, Math.max(0, spinDuration + spinRandom - slowdownMs(spinDuration)));
             // A manual stop must cancel it, or it would cut the next spin short
             return () => clearTimeout(id);
         }
-    }, [spinDuration, spinActive]);
+    }, [spinDuration, spinActive, stopSpin]);
 
     useEffect(() => {
         if (!spinActive) {
@@ -133,16 +176,42 @@ export const Wheel: React.FC<Props> = ({questionLength, spinDuration, answeredQu
                 <div className="wheel-pointer" aria-hidden="true" />
             </div>
             <div>
-                {spinActive &&
+                {/* The spinning sound plays on while the wheel slows down */}
+                {(spinActive || settling) &&
                     <audio autoPlay={true}>
                         <source src="/volchok.mp3" type="audio/mp3"></source>
                     </audio>
                 }
-                <Button variant="game" icon={spinActive ? Square : RefreshCw} onClick={onClick} disabled={allPlayed}>
+                <Button variant="game" icon={spinActive ? Square : RefreshCw} onClick={onClick} disabled={allPlayed || settling}>
                     {spinActive ? t('game.stop') : t('game.spin')}
                     <kbd>S</kbd>
                 </Button>
             </div>
         </div>
     )
+}
+
+// Measures the screen's frame rate once: 60 on most screens, 120 on many laptops and phones
+function useFrameRate() {
+    const [frameRate, setFrameRate] = useState(DEFAULT_FRAME_RATE);
+    useEffect(() => {
+        const FRAMES = 30;
+        let frames = 0;
+        let start = 0;
+        let id = requestAnimationFrame(function tick(now) {
+            if (frames === 0) {
+                start = now;
+            }
+            if (++frames <= FRAMES) {
+                id = requestAnimationFrame(tick);
+                return;
+            }
+            const measured = FRAMES / ((now - start) / 1000);
+            if (Number.isFinite(measured)) {
+                setFrameRate(Math.min(240, Math.max(30, Math.round(measured))));
+            }
+        });
+        return () => cancelAnimationFrame(id);
+    }, []);
+    return frameRate;
 }
