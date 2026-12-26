@@ -1,24 +1,29 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Roulette, RouletteItem, useRoulette } from "react-hook-roulette";
+import { RefreshCw, Square } from "react-feather";
+import { useHotkeys } from "../hooks";
+import { Button } from "./ui";
 
 
 type Props = {
     questionLength: number;
     spinDuration: number;
     answeredQuestions?: number[];
+    hotkeysEnabled?: boolean;
     onSpinEnded: (index: number) => void;
 };
 
 const UNUSED_COLOR = '#323131';
 const USED_COLOR = '#5A5A5A';
 
-export const Wheel: React.FC<Props> = ({questionLength, spinDuration, answeredQuestions = [], onSpinEnded}) => {
+export const Wheel: React.FC<Props> = ({questionLength, spinDuration, answeredQuestions = [], hotkeysEnabled = true, onSpinEnded}) => {
     const items: RouletteItem[] = useMemo(() => {
         const result = [];
         for (let i = 0; i < questionLength; i ++) {
             const bg = answeredQuestions.includes(i) ? USED_COLOR : UNUSED_COLOR;
             const item: RouletteItem = {
-                name: i.toString(),
+                // Hosts and players count questions from 1
+                name: (i + 1).toString(),
                 bg,
                 color: '#fad9b8'
             };
@@ -30,7 +35,7 @@ export const Wheel: React.FC<Props> = ({questionLength, spinDuration, answeredQu
     const [spinActive, setSpinActive] = useState(false);
 
     const onSpinEnd = useCallback((value: string) => {
-        let actualIndex = +value;
+        let actualIndex = +value - 1;
 
         while (answeredQuestions.includes(actualIndex)) {
             actualIndex = (actualIndex + 1) % questionLength;
@@ -63,9 +68,13 @@ export const Wheel: React.FC<Props> = ({questionLength, spinDuration, answeredQu
 
 
     
+    const allPlayed = answeredQuestions.length === questionLength;
+
     const onClick = useCallback(() => {
         setSpinActive((prev) => !prev);
     }, []);
+
+    useHotkeys({ KeyS: !allPlayed && onClick }, { enabled: hotkeysEnabled });
 
     useEffect(() => {
         if (answeredQuestions.length === questionLength) {
@@ -97,7 +106,10 @@ export const Wheel: React.FC<Props> = ({questionLength, spinDuration, answeredQu
                         <source src="/volchok.mp3" type="audio/mp3"></source>
                     </audio>
                 }
-                <button className="answer-btn" onClick={onClick}>Вращать</button>
+                <Button variant="game" icon={spinActive ? Square : RefreshCw} onClick={onClick} disabled={allPlayed}>
+                    {spinActive ? 'Остановить' : 'Вращать'}
+                    <kbd>S</kbd>
+                </Button>
             </div>
         </div>
     )

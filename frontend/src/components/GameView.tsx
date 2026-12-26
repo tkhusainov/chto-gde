@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { getToken } from '../api/auth';
 import { apiGetGame } from '../api/games';
 import { apiGetQuestions } from '../api/questions';
@@ -8,7 +8,6 @@ import { GameStage } from './GameStage';
 
 export function GameView() {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
   const token = getToken();
 
   const [gameName, setGameName] = useState<string | null>(null);
@@ -30,8 +29,14 @@ export function GameView() {
   }, [id, token]);
 
   return (
-    <GameStage gameName={gameName} questions={questions} loading={loading} error={error} storageKey={`game-progress:host:${id}`}>
-      <button className="game-close-btn" onClick={() => navigate('/games')}>← Назад</button>
-    </GameStage>
+    <GameStage
+      gameName={gameName}
+      questions={questions}
+      loading={loading}
+      error={error}
+      storageKey={`game-progress:host:${id}`}
+      exitPath="/games"
+      exitLabel="К списку игр"
+    />
   );
 }

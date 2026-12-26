@@ -1,6 +1,10 @@
 import React from "react";
+import { X } from "react-feather";
 import { AnswerType } from "../enums";
 import { QuestionAnswer } from "../types";
+import { Button } from "./ui";
+import { ZoomableImage } from "./ZoomableImage";
+import { useHotkeys } from "../hooks";
 
 type Props = {
     answer: QuestionAnswer;
@@ -8,6 +12,8 @@ type Props = {
 }
 
 export const Answer: React.FC<Props> = ({answer, onClose}) => {
+    useHotkeys({ Escape: onClose }, { priority: 4 });
+
     return (
         <div className="banner banner-answer flex-center">
             <audio autoPlay={true}>
@@ -15,15 +21,17 @@ export const Answer: React.FC<Props> = ({answer, onClose}) => {
             </audio>
             <div>
                 <div className="text-padding text-bg text-break" >{answer.description}</div>
-                {answer.type === AnswerType.Video && answer.image &&
-                    <video controls className="question-image" >
-                        <source src={answer.image} type="video/mp4" />
-                    </video>
+                {answer.type === AnswerType.Video && (answer.video || answer.image) &&
+                    // The editor saves answer videos in `video`; older data kept them in `image`
+                    <video controls className="question-image" src={answer.video || answer.image} />
                 }
                 {answer.type === AnswerType.Image && answer.image &&
-                    <img src={answer.image} className="question-image" alt="question_image" />
+                    <ZoomableImage src={answer.image} className="question-image" alt="Ответ" hotkeyPriority={6} />
                 }
-                <button className="answer-btn" onClick={onClose}>{'Закрыть'}</button>
+                <Button variant="game" icon={X} onClick={onClose}>
+                    Закрыть
+                    <kbd>Esc</kbd>
+                </Button>
             </div>
         </div>
     );

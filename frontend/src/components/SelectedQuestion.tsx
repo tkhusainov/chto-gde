@@ -1,9 +1,13 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Sound from 'react-sound';
+import { Check, ChevronRight, Eye, EyeOff, X } from "react-feather";
 import { Question } from "../types";
 import { Answer } from "./Answer";
 import { QuestionView } from "./QuestionView";
-import { timerClassName } from "../utils/timerClassName";
+import { Timer } from "./Timer";
+import { Button } from "./ui";
+import { useCountdown, useHotkeys } from "../hooks";
+import { hasAnswer } from "../utils/hasAnswer";
 
 type Props = {
     index: number;
@@ -14,32 +18,21 @@ type Props = {
 const MAX_TIMER = 60;
 const DEFAULT_AUTHOR_PHOTO = '/author-placeholder.svg';
 
+type PlayStatus = "STOPPED" | "PLAYING" | "PAUSED";
+
 export const SelectedQuestion: React.FC<Props> = ({index, question, onAnswer}) => {
-    const [currentTimer, setCurrentTimer] = useState(MAX_TIMER);
     const [authorOpen, setAuthorOpen] = useState(true);
-    const [myInterval, setMyInterval] = useState<NodeJS.Timer>();
     const [answerVisible, setAnswerVisible] = useState<boolean>(false);
-    const [isRunning, setIsRunning] = useState(false);
-    const [sigStatus, setSigStatus] = useState<"STOPPED" | "PLAYING" | "PAUSED">("STOPPED");
-    const [gongStatus, setGongStatus] = useState<"STOPPED" | "PLAYING" | "PAUSED">("STOPPED");
+    const [sigStatus, setSigStatus] = useState<PlayStatus>("STOPPED");
+    const [gongStatus, setGongStatus] = useState<PlayStatus>("STOPPED");
 
-    const stopTimer = useCallback(() => {
-        clearInterval(myInterval);
-        setIsRunning(false);
-    }, [myInterval]);
+    const timer = useCountdown(MAX_TIMER, {
+        onStart: () => setSigStatus("PLAYING"),
+        onExpire: () => setSigStatus("PLAYING"),
+    });
 
-    const startTimer = useCallback(() => {
-        if (isRunning) {
-            return;
-        }
-        stopTimer();
-        const _interval = setInterval(() => {
-            setCurrentTimer((prev) => --prev);
-        }, 1000);
-        setMyInterval(_interval);
-        setIsRunning(true);
-        setSigStatus("PLAYING");
-    }, [isRunning, stopTimer]);
+    const showAuthor = authorOpen && !!question.author;
+    const answerAvailable = hasAnswer(question.answer);
 
     const handleShowQuestion = useCallback(() => {
         setAuthorOpen(false);
@@ -47,33 +40,35 @@ export const SelectedQuestion: React.FC<Props> = ({index, question, onAnswer}) =
     }, [])
 
     useEffect(() => {
-        if (currentTimer <= 0) {
-            clearInterval(myInterval);
-            setIsRunning(false);
-            setSigStatus("PLAYING");
-        }
-    }, [myInterval, currentTimer]);
-
-    useEffect(() => {
         setAuthorOpen(true);
     }, [question])
 
-    useEffect(() => {
-        return () => {
-            clearInterval(myInterval);
-        }
-    }, [myInterval]);
+    useHotkeys(showAuthor ? {
+        Enter: handleShowQuestion,
+        Space: handleShowQuestion,
+    } : {
+        Space: timer.toggle,
+        KeyR: timer.reset,
+        KeyA: answerAvailable && (() => setAnswerVisible((v) => !v)),
+        Digit1: () => onAnswer(index, true),
+        Digit2: () => onAnswer(index, false),
+    }, { priority: 1 });
 
     return (
         <div className="banner author-banner" style={{
             overflow: 'auto'
         }}>
             <h3>{`#${index + 1}`}</h3>
-            <div className={`flex-center timer-display ${timerClassName(isRunning, currentTimer)}`}>
-                {`${currentTimer} сек`}
-            </div>
 
-            {authorOpen && question.author &&
+            <Timer
+                seconds={timer.seconds}
+                totalSeconds={timer.totalSeconds}
+                isRunning={timer.isRunning}
+                onToggle={timer.toggle}
+                onReset={timer.reset}
+            />
+
+            {showAuthor && question.author &&
                 <div className="banner author-banner flex-center">
                     <img
                         className="question-image"
@@ -88,7 +83,10 @@ export const SelectedQuestion: React.FC<Props> = ({index, question, onAnswer}) =
                     />
                     <div className="question-author-name">
                         <div>{question.author.name}</div>
-                        <button className="answer-btn" onClick={handleShowQuestion}>{'Продолжить'}</button>
+                        <Button variant="game" icon={ChevronRight} onClick={handleShowQuestion}>
+                            Продолжить
+                            <kbd>Enter</kbd>
+                        </Button>
                     </div>
                 </div>}
 
@@ -106,16 +104,24 @@ export const SelectedQuestion: React.FC<Props> = ({index, question, onAnswer}) =
 
             <QuestionView question={question} onAnswer={(success) => onAnswer(index, success)} />
 
-            {answerVisible && question.answer &&
+            {answerVisible && answerAvailable && question.answer &&
                 <Answer answer={question.answer} onClose={() => setAnswerVisible(false)} />
             }
 
-            <button className="answer-btn" onClick={startTimer} disabled={isRunning}>{'Запустить таймер'}</button>
-            <button className="answer-btn" onClick={stopTimer} disabled={!isRunning}>{'Остановить таймер'}</button>
-            <button className="answer-btn" onClick={() => setAnswerVisible(true)}>{'Показать ответ'}</button>
+            {answerAvailable &&
+                <Button variant="game" icon={answerVisible ? EyeOff : Eye} onClick={() => setAnswerVisible((v) => !v)}>
+                    {answerVisible ? 'Скрыть ответ' : 'Показать ответ'}
+                    <kbd>A</kbd>
+                </Button>}
             <div>
-                <button className="answer-btn correct" onClick={() => onAnswer(index, true)}>{'Ответили правильно'}</button>
-                <button className="answer-btn failed" onClick={() => onAnswer(index, false)}>{'Ошибка'}</button>
+                <Button variant="game-correct" icon={Check} onClick={() => onAnswer(index, true)}>
+                    Ответили правильно
+                    <kbd>1</kbd>
+                </Button>
+                <Button variant="game-failed" icon={X} onClick={() => onAnswer(index, false)}>
+                    Ошибка
+                    <kbd>2</kbd>
+                </Button>
             </div>
         </div>
     )

@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
 import { apiRegister } from '../../api/auth';
+import { UserPlus } from 'react-feather';
+import { Button } from '../ui';
+import { useDocumentTitle } from '../../hooks';
 
 interface Props {
   onRegistered: () => void;
@@ -13,6 +16,7 @@ export function RegisterForm({ onRegistered, onGoLogin }: Props) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  useDocumentTitle('Регистрация');
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -80,9 +84,9 @@ export function RegisterForm({ onRegistered, onGoLogin }: Props) {
           />
         </div>
         {error && <p className="auth-error">{error}</p>}
-        <button type="submit" className="answer-btn start-btn" disabled={loading}>
+        <Button type="submit" variant="game-start" icon={UserPlus} disabled={loading}>
           {loading ? 'Регистрация...' : 'Зарегистрироваться'}
-        </button>
+        </Button>
       </form>
       <p className="auth-footer">
         Уже есть аккаунт?{' '}

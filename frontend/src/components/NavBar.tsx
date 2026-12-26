@@ -1,15 +1,24 @@
 import { useNavigate, useLocation } from 'react-router-dom';
+import { Grid, Lock, LogOut, Users } from 'react-feather';
 import { AuthUser } from '../types';
 import { UserRole, ROLE_LABELS } from '../enums';
+import { useServerStatus } from '../hooks';
+import { ServerStatus } from './ServerStatus';
 
 interface Props {
   user: AuthUser;
   onLogout: () => void;
 }
 
+const STATUS_POLL_MS = 30_000;
+
 export function NavBar({ user, onLogout }: Props) {
   const navigate = useNavigate();
   const location = useLocation();
+  const server = useServerStatus(STATUS_POLL_MS);
+
+  // The games section also covers its question pages
+  const isGames = location.pathname.startsWith('/games');
 
   return (
     <nav className="sidebar">
@@ -23,29 +32,32 @@ export function NavBar({ user, onLogout }: Props) {
 
       <div className="sidebar-menu">
         <button
-          className={`sidebar-item${location.pathname === '/games' ? ' active' : ''}`}
+          className={`sidebar-item${isGames ? ' active' : ''}`}
           onClick={() => navigate('/games')}
         >
-          Игры
+          <Grid size={16} className="btn-icon" />Игры
         </button>
         {user.role === UserRole.Admin && (
           <button
             className={`sidebar-item${location.pathname === '/users' ? ' active' : ''}`}
             onClick={() => navigate('/users')}
           >
-            Пользователи
+            <Users size={16} className="btn-icon" />Пользователи
           </button>
         )}
       </div>
 
       <div className="sidebar-footer">
+        <ServerStatus status={server.status} attempt={server.attempt} />
         <button
           className={`sidebar-item${location.pathname === '/password' ? ' active' : ''}`}
           onClick={() => navigate('/password')}
         >
-          Сменить пароль
+          <Lock size={16} className="btn-icon" />Сменить пароль
         </button>
-        <button className="logout-btn sidebar-logout" onClick={onLogout}>Выйти</button>
+        <button className="sidebar-item sidebar-logout" onClick={onLogout}>
+          <LogOut size={16} className="btn-icon" />Выйти
+        </button>
       </div>
     </nav>
   );

@@ -1,6 +1,9 @@
 import React, { useCallback, useState } from "react";
+import { Play } from "react-feather";
 import { Question, SubQuestion } from "../types";
 import { BlitzSubView } from "./BlitzSubView";
+import { Button } from "./ui";
+import { useHotkeys } from "../hooks";
 
 type Props = {
     question: Question;
@@ -24,15 +27,24 @@ export const BlitzView: React.FC<Props> = ({question, onAnswer}) => {
         }
     }, [onAnswer, selectedSubQuestionIndex, question.subQuestions]);
 
+    const start = useCallback(() => setSelectedSubQuestionIndex(0), []);
+
+    useHotkeys({ Enter: start }, { priority: 2, enabled: !selectedSubQuestion });
+
     return (
         <div>
             <h1>{question.header}</h1>
             <p>{question.description}</p>
 
-            <button className="answer-btn" onClick={() => setSelectedSubQuestionIndex(0)}>{'Начать'}</button>
+            <Button variant="game" icon={Play} onClick={start}>
+                Начать
+                <kbd>Enter</kbd>
+            </Button>
 
             {selectedSubQuestion &&
                 <BlitzSubView 
+                    // A new sub-question starts with a fresh timer and a hidden answer
+                    key={selectedSubQuestionIndex}
                     question={selectedSubQuestion} 
                     index={selectedSubQuestionIndex} 
                     maxIndex={question.subQuestions?.length || 0} 

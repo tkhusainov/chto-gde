@@ -1,8 +1,13 @@
-import { useCallback, useEffect, useState } from "react";
-import { SubQuestion } from "../types";
+import { useState } from "react";
 import Sound from 'react-sound';
+import { Check, Eye, EyeOff, X } from "react-feather";
+import { SubQuestion } from "../types";
 import { Answer } from "./Answer";
-import { timerClassName } from "../utils/timerClassName";
+import { Timer } from "./Timer";
+import { ZoomableImage } from "./ZoomableImage";
+import { Button } from "./ui";
+import { useCountdown, useHotkeys } from "../hooks";
+import { hasAnswer } from "../utils/hasAnswer";
 
 type Props = {
     question: SubQuestion;
@@ -14,38 +19,22 @@ const MAX_TIMER = 60;
 
 export const BlitzSubView: React.FC<Props> = ({question, index, maxIndex, onAnswer}) => {
     const [answerVisible, setAnswerVisible] = useState(false);
-    const [currentTimer, setCurrentTimer] = useState(MAX_TIMER);
-    const [myInterval, setMyInterval] = useState<NodeJS.Timer>();
-    const [isRunning, setIsRunning] = useState(false);
     const [sigStatus, setSigStatus] = useState<"STOPPED" | "PLAYING" | "PAUSED">("STOPPED");
 
-    const stopTimer = useCallback(() => {
-        clearInterval(myInterval);
-        setIsRunning(false);
-    }, [myInterval]);
+    const timer = useCountdown(MAX_TIMER, {
+        onStart: () => setSigStatus("PLAYING"),
+        onExpire: () => setSigStatus("PLAYING"),
+    });
 
-    const startTimer = useCallback(() => {
-        if (isRunning) {
-            return;
-        }
-        stopTimer();
+    const answerAvailable = hasAnswer(question.answer);
 
-        const _interval = setInterval(() => {
-            setCurrentTimer((prev) => --prev);
-        }, 1000);
-        setMyInterval(_interval);
-        setIsRunning(true);
-        setSigStatus("PLAYING");
-    }, [isRunning, stopTimer]);
-
-    useEffect(() => {
-        if (currentTimer <= 0) {
-            clearInterval(myInterval);
-            setIsRunning(false);
-            setSigStatus("PLAYING");
-        }
-    }, [myInterval, currentTimer]);
-    
+    useHotkeys({
+        Space: timer.toggle,
+        KeyR: timer.reset,
+        KeyA: answerAvailable && (() => setAnswerVisible((v) => !v)),
+        Digit1: () => onAnswer?.(true),
+        Digit2: () => onAnswer?.(false),
+    }, { priority: 3 });
 
     return (
         <div className="banner author-banner">
@@ -53,10 +42,18 @@ export const BlitzSubView: React.FC<Props> = ({question, index, maxIndex, onAnsw
                 <h1>{index + 1}/{maxIndex}</h1>
                 <h1>{question.header}</h1>
                 <p>{question.description}</p>
+                {question.image &&
+                    <ZoomableImage src={question.image} className="question-view-image" alt="Изображение к подвопросу" hotkeyPriority={5} />}
+                {question.video &&
+                    <video controls className="question-view-video" src={question.video} />}
 
-                <div className={`flex-center timer-display ${timerClassName(isRunning, currentTimer)}`}>
-                    {`${currentTimer} сек`}
-                </div>
+                <Timer
+                    seconds={timer.seconds}
+                    totalSeconds={timer.totalSeconds}
+                    isRunning={timer.isRunning}
+                    onToggle={timer.toggle}
+                    onReset={timer.reset}
+                />
             </div>
 
             <Sound
@@ -65,18 +62,26 @@ export const BlitzSubView: React.FC<Props> = ({question, index, maxIndex, onAnsw
                 playStatus={sigStatus}
             />
 
-            <div>
-                <button className="answer-btn" onClick={startTimer} disabled={isRunning}>{'Запустить таймер'}</button>
-                <button className="answer-btn" onClick={stopTimer} disabled={!isRunning}>{'Остановить таймер'}</button>
-                <button className="answer-btn" onClick={() => setAnswerVisible(true)}>{'Показать ответ'}</button>
-            </div>
+            {answerAvailable &&
+                <div>
+                    <Button variant="game" icon={answerVisible ? EyeOff : Eye} onClick={() => setAnswerVisible((v) => !v)}>
+                        {answerVisible ? 'Скрыть ответ' : 'Показать ответ'}
+                        <kbd>A</kbd>
+                    </Button>
+                </div>}
 
             <div>
-                <button className="answer-btn correct" onClick={() => onAnswer?.(true)}>{'Ответили правильно'}</button>
-                <button className="answer-btn failed" onClick={() => onAnswer?.(false)}>{'Ошибка'}</button>
+                <Button variant="game-correct" icon={Check} onClick={() => onAnswer?.(true)}>
+                    Ответили правильно
+                    <kbd>1</kbd>
+                </Button>
+                <Button variant="game-failed" icon={X} onClick={() => onAnswer?.(false)}>
+                    Ошибка
+                    <kbd>2</kbd>
+                </Button>
             </div>
 
-            {answerVisible && question.answer &&
+            {answerVisible && answerAvailable && question.answer &&
                 <Answer answer={question.answer} onClose={() => setAnswerVisible(false)} />
             }
         </div>

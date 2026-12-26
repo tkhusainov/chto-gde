@@ -1,6 +1,7 @@
 import { QuestionType } from "../enums";
 import { Question } from "../types";
 import { BlitzView } from "./BlitzView";
+import { ZoomableImage } from "./ZoomableImage";
 
 type Props = {
     question: Question;
@@ -13,7 +14,8 @@ export const QuestionView: React.FC<Props> = ({question, onAnswer}) => {
         return (
             <div className="flex-center flex-column my-2">
                 <div className="text-padding text-break my-2">{question.description}</div>
-                <img src={question.image} style={{maxWidth: '50%'}} alt="question_image" />
+                {question.image &&
+                    <ZoomableImage src={question.image} className="question-view-image" alt="Изображение к вопросу" />}
             </div>
         )
     }
@@ -22,9 +24,8 @@ export const QuestionView: React.FC<Props> = ({question, onAnswer}) => {
         return (
             <div className="flex-center flex-column my-2">
                 <div className="text-padding text-break my-2">{question.description}</div>
-                <video controls>
-                    <source src={question.image} type="video/mp4" />
-                </video>
+                {/* The editor saves question videos in `video`; older data kept them in `image` */}
+                <video controls className="question-view-video" src={question.video || question.image} />
             </div>
         )
     }

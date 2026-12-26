@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { Icon, MoreHorizontal } from 'react-feather';
+import { Button } from './ui';
 
 export type MenuItem =
-  | { label: string; onClick: () => void; danger?: boolean; disabled?: boolean }
+  | { label: string; icon?: Icon; onClick: () => void; danger?: boolean; disabled?: boolean }
   | 'divider';
 
 export function ActionsMenu({ items }: { items: MenuItem[] }) {
@@ -32,15 +34,15 @@ export function ActionsMenu({ items }: { items: MenuItem[] }) {
 
   return (
     <div className="actions-menu" ref={ref}>
-      <button
-        className="users-btn users-btn-edit actions-menu-toggle"
+      <Button
+        className="actions-menu-toggle"
+        icon={MoreHorizontal}
         onClick={() => setOpen(o => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
+        aria-label="Ещё действия"
         title="Ещё"
-      >
-        ⋯
-      </button>
+      />
       {open && (
         <div className="actions-menu-list" role="menu">
           {items.map((item, i) => item === 'divider' ? (
@@ -56,6 +58,7 @@ export function ActionsMenu({ items }: { items: MenuItem[] }) {
                 item.onClick();
               }}
             >
+              {item.icon && <item.icon size={14} className="btn-icon" />}
               {item.label}
             </button>
           ))}

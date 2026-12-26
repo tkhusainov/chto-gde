@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react';
+import { Check, Copy, Edit2, Key, Trash2, X } from 'react-feather';
 import { loadSession } from '../api/auth';
 import { UserRole, ROLE_LABELS } from '../enums';
 import { UserItem } from '../types';
 import { apiGetUsers, apiUpdateUser, apiDeleteUser, apiResetPassword } from '../api/users';
 import { ActionsMenu } from './ActionsMenu';
+import { copyText } from './PlayerLinkModal';
+import { Button, TableSkeleton, useConfirm, useToast } from './ui';
+import { useDocumentTitle } from '../hooks';
 
 const ALL_ROLES = Object.values(UserRole);
 
@@ -14,9 +18,13 @@ interface EditState {
 }
 
 export function UsersPage() {
+  const confirm = useConfirm();
+  const toast = useToast();
+  useDocumentTitle('Пользователи');
+
   const [users, setUsers] = useState<UserItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editState, setEditState] = useState<EditState>({ name: '', email: '', role: UserRole.Editor });
   const [saving, setSaving] = useState(false);
@@ -30,7 +38,7 @@ export function UsersPage() {
   useEffect(() => {
     apiGetUsers(token)
       .then(setUsers)
-      .catch(e => setError(e.message))
+      .catch(e => setLoadError(e.message))
       .finally(() => setLoading(false));
   }, [token]);
 
@@ -49,38 +57,59 @@ export function UsersPage() {
       const updated = await apiUpdateUser(token, id, editState);
       setUsers(prev => prev.map(u => (u.id === id ? updated : u)));
       setEditingId(null);
+      toast.success('Пользователь сохранён');
     } catch (e: any) {
-      setError(e.message);
+      toast.error(e.message);
     } finally {
       setSaving(false);
     }
   }
 
   async function resetPassword(user: UserItem) {
-    if (!window.confirm(`Сбросить пароль пользователю ${user.name}? Старый пароль перестанет работать.`)) {
+    const ok = await confirm({
+      title: 'Сбросить пароль?',
+      message: `Пользователь ${user.name} получит новый пароль, старый перестанет работать.`,
+      confirmLabel: 'Сбросить пароль',
+      danger: true,
+    });
+    if (!ok) {
       return;
     }
-    setError(null);
     try {
       const { password } = await apiResetPassword(token, user.id);
       setResetResult({ name: user.name, password });
     } catch (e: any) {
-      setError(e.message);
+      toast.error(e.message);
     }
   }
 
-  async function deleteUser(id: string) {
-    if (!window.confirm('Удалить пользователя?')) {
+  async function deleteUser(user: UserItem) {
+    const ok = await confirm({
+      title: 'Удалить пользователя?',
+      message: `${user.name} (${user.email}) больше не сможет войти. Это действие нельзя отменить.`,
+      confirmLabel: 'Удалить',
+      danger: true,
+    });
+    if (!ok) {
       return;
     }
-    setDeletingId(id);
+    setDeletingId(user.id);
     try {
-      await apiDeleteUser(token, id);
-      setUsers(prev => prev.filter(u => u.id !== id));
+      await apiDeleteUser(token, user.id);
+      setUsers(prev => prev.filter(u => u.id !== user.id));
+      toast.success(`Пользователь ${user.name} удалён`);
     } catch (e: any) {
-      setError(e.message);
+      toast.error(e.message);
     } finally {
       setDeletingId(null);
+    }
+  }
+
+  async function copyPassword(password: string) {
+    if (await copyText(password)) {
+      toast.success('Пароль скопирован');
+    } else {
+      toast.error('Не удалось скопировать, выделите пароль вручную');
     }
   }
 
@@ -88,30 +117,25 @@ export function UsersPage() {
     <div className="page-content">
       <h2 className="page-title">Пользователи</h2>
 
-      {error && <p className="users-error">{error}</p>}
-
       {resetResult && (
         <div className="users-notice">
           <span>
             Новый пароль для {resetResult.name}: <code className="users-password">{resetResult.password}</code>
             {' '}— передайте его пользователю, повторно он показан не будет.
           </span>
-          <button
-            className="users-btn users-btn-edit"
-            onClick={() => navigator.clipboard?.writeText(resetResult.password)}
-          >
+          <Button icon={Copy} onClick={() => copyPassword(resetResult.password)}>
             Копировать
-          </button>
-          <button className="users-btn users-btn-cancel" onClick={() => setResetResult(null)}>
+          </Button>
+          <Button variant="ghost" icon={X} onClick={() => setResetResult(null)}>
             Закрыть
-          </button>
+          </Button>
         </div>
       )}
 
-      {loading ? (
-        <p className="page-placeholder">Загрузка...</p>
+      {loadError ? (
+        <p className="users-error">{loadError}</p>
       ) : (
-        <table className="users-table">
+        <table className="users-table responsive-table">
           <thead>
             <tr>
               <th>Имя</th>
@@ -120,82 +144,80 @@ export function UsersPage() {
               <th>Действия</th>
             </tr>
           </thead>
-          <tbody>
-            {users.map(user => (
-              <tr key={user.id}>
-                {editingId === user.id ? (
-                  <>
-                    <td>
-                      <input
-                        className="users-input"
-                        value={editState.name}
-                        onChange={e => setEditState(s => ({ ...s, name: e.target.value }))}
-                      />
-                    </td>
-                    <td>
-                      <input
-                        className="users-input"
-                        value={editState.email}
-                        onChange={e => setEditState(s => ({ ...s, email: e.target.value }))}
-                      />
-                    </td>
-                    <td>
-                      <select
-                        className="users-select"
-                        value={editState.role}
-                        disabled={user.id === currentUserId}
-                        title={user.id === currentUserId ? 'Нельзя менять роль самому себе' : undefined}
-                        onChange={e => setEditState(s => ({ ...s, role: e.target.value as UserRole }))}
-                      >
-                        {ALL_ROLES.map(r => (
-                          <option key={r} value={r}>{ROLE_LABELS[r]}</option>
-                        ))}
-                      </select>
-                    </td>
-                    <td className="users-actions">
-                      <button
-                        className="users-btn users-btn-save"
-                        onClick={() => saveEdit(user.id)}
-                        disabled={saving}
-                      >
-                        Сохранить
-                      </button>
-                      <button className="users-btn users-btn-cancel" onClick={cancelEdit}>
-                        Отмена
-                      </button>
-                    </td>
-                  </>
-                ) : (
-                  <>
-                    <td>{user.name}</td>
-                    <td>{user.email}</td>
-                    <td>
-                      <span className={`users-role users-role-${user.role}`}>
-                        {ROLE_LABELS[user.role] ?? user.role}
-                      </span>
-                    </td>
-                    <td className="users-actions">
-                      <button
-                        className="users-btn users-btn-edit"
-                        onClick={() => startEdit(user)}
-                      >
-                        Изменить
-                      </button>
-                      <ActionsMenu
-                        items={[
-                          { label: 'Сбросить пароль', onClick: () => resetPassword(user) },
-                          ...(user.id === currentUserId ? [] : [
-                            'divider' as const,
-                            { label: 'Удалить', onClick: () => deleteUser(user.id), danger: true, disabled: deletingId === user.id },
-                          ]),
-                        ]}
-                      />
-                    </td>
-                  </>
-                )}
-              </tr>
-            ))}
-          </tbody>
+          {loading ? <TableSkeleton columns={4} /> : (
+            <tbody>
+              {users.map(user => (
+                <tr key={user.id}>
+                  {editingId === user.id ? (
+                    <>
+                      <td data-label="Имя">
+                        <input
+                          className="users-input"
+                          value={editState.name}
+                          onChange={e => setEditState(s => ({ ...s, name: e.target.value }))}
+                          onKeyDown={e => e.key === 'Escape' && cancelEdit()}
+                          autoFocus
+                        />
+                      </td>
+                      <td data-label="Email">
+                        <input
+                          className="users-input"
+                          value={editState.email}
+                          onChange={e => setEditState(s => ({ ...s, email: e.target.value }))}
+                          onKeyDown={e => e.key === 'Escape' && cancelEdit()}
+                        />
+                      </td>
+                      <td data-label="Роль">
+                        <select
+                          className="users-select"
+                          value={editState.role}
+                          disabled={user.id === currentUserId}
+                          title={user.id === currentUserId ? 'Нельзя менять роль самому себе' : undefined}
+                          onChange={e => setEditState(s => ({ ...s, role: e.target.value as UserRole }))}
+                        >
+                          {ALL_ROLES.map(r => (
+                            <option key={r} value={r}>{ROLE_LABELS[r]}</option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="users-actions">
+                        <Button variant="primary" icon={Check} onClick={() => saveEdit(user.id)} disabled={saving}>
+                          Сохранить
+                        </Button>
+                        <Button variant="ghost" icon={X} onClick={cancelEdit}>
+                          Отмена
+                        </Button>
+                      </td>
+                    </>
+                  ) : (
+                    <>
+                      <td data-label="Имя">{user.name}</td>
+                      <td data-label="Email">{user.email}</td>
+                      <td data-label="Роль">
+                        <span className={`users-role users-role-${user.role}`}>
+                          {ROLE_LABELS[user.role] ?? user.role}
+                        </span>
+                      </td>
+                      <td className="users-actions">
+                        <Button icon={Edit2} onClick={() => startEdit(user)}>
+                          Изменить
+                        </Button>
+                        <ActionsMenu
+                          items={[
+                            { label: 'Сбросить пароль', icon: Key, onClick: () => resetPassword(user) },
+                            ...(user.id === currentUserId ? [] : [
+                              'divider' as const,
+                              { label: 'Удалить', icon: Trash2, onClick: () => deleteUser(user), danger: true, disabled: deletingId === user.id },
+                            ]),
+                          ]}
+                        />
+                      </td>
+                    </>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          )}
         </table>
       )}
     </div>

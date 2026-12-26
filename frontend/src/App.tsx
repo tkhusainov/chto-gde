@@ -16,11 +16,14 @@ import { LoginForm } from './components/auth/LoginForm';
 import { RegisterForm } from './components/auth/RegisterForm';
 import { clearSession, loadSession } from './api/auth';
 import { AuthUser } from './types';
+import { ArrowLeft } from 'react-feather';
+import { Button, useToast } from './components/ui';
 
 function App() {
   const [user, setUser] = useState<AuthUser | null>(() => loadSession()?.user ?? null);
   const navigate = useNavigate();
   const location = useLocation();
+  const toast = useToast();
   const isGameActive = /^\/games\/[^/]+$/.test(location.pathname);
 
   const isPlayRoute = location.pathname === '/play' || location.pathname.startsWith('/play/');
@@ -35,6 +38,11 @@ function App() {
   function handleLogin(loggedUser: AuthUser) {
     setUser(loggedUser);
     navigate('/games');
+  }
+
+  function handleRegistered() {
+    toast.success('Регистрация прошла успешно, теперь войдите');
+    navigate('/login');
   }
 
   function handleLogout() {
@@ -53,7 +61,7 @@ function App() {
           <Route path="/login" element={
             <div className="App-header">
               <div className="auth-back-wrapper">
-                <button className="back-btn" onClick={() => navigate('/')}>← Назад</button>
+                <Button variant="ghost" size="md" icon={ArrowLeft} onClick={() => navigate('/')}>Назад</Button>
               </div>
               <LoginForm onLogin={handleLogin} onGoRegister={() => navigate('/register')} />
             </div>
@@ -61,9 +69,9 @@ function App() {
           <Route path="/register" element={
             <div className="App-header">
               <div className="auth-back-wrapper">
-                <button className="back-btn" onClick={() => navigate('/')}>← Назад</button>
+                <Button variant="ghost" size="md" icon={ArrowLeft} onClick={() => navigate('/')}>Назад</Button>
               </div>
-              <RegisterForm onRegistered={() => navigate('/login')} onGoLogin={() => navigate('/login')} />
+              <RegisterForm onRegistered={handleRegistered} onGoLogin={() => navigate('/login')} />
             </div>
           } />
           <Route path="*" element={<Navigate to="/" replace />} />

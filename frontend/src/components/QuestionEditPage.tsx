@@ -1,9 +1,13 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useParams, useNavigate, useBlocker, BlockerFunction } from 'react-router-dom';
 import { getToken } from '../api/auth';
 import { apiGetQuestions, apiCreateQuestion, apiUpdateQuestion } from '../api/questions';
 import { QuestionType, AnswerType, QUESTION_TYPE_LABELS, ANSWER_TYPE_LABELS } from '../enums';
-import { SelectedQuestion } from './SelectedQuestion';
+import { QuestionPreview } from './QuestionPreview';
+import { Button, useConfirm, useToast } from './ui';
+import { useDocumentTitle } from '../hooks';
+import { Question } from '../types';
+import { ArrowLeft, Eye, Save, Trash2, X } from 'react-feather';
 
 const IMAGE_MAX_BYTES = 5 * 1024 * 1024; // 5 MB
 const VIDEO_MAX_BYTES = 7 * 1024 * 1024; // 7 MB
@@ -58,7 +62,7 @@ function MediaField({ kind, label, value, tooLargeMessage, onChange, onError, ne
           {kind === 'image'
             ? <img src={value} alt={nested ? '' : label} style={{ maxWidth: '100%', maxHeight, objectFit: 'contain', borderRadius: 4 }} />
             : <video src={value} controls style={{ maxWidth: '100%', maxHeight, borderRadius: 4 }} />}
-          <button type="button" className="users-btn users-btn-cancel" onClick={() => onChange('')}>Удалить</button>
+          <Button variant="ghost" icon={Trash2} onClick={() => onChange('')}>Удалить</Button>
         </div>
       )}
     </div>
@@ -119,8 +123,11 @@ type FormState = {
 export function QuestionEditPage() {
   const { id: gameId, questionId } = useParams<{ id: string; questionId: string }>();
   const navigate = useNavigate();
+  const confirm = useConfirm();
+  const toast = useToast();
   const token = getToken();
   const isNew = !questionId;
+  useDocumentTitle(isNew ? 'Новый вопрос' : 'Редактирование вопроса');
 
   const [rowNumber, setRowNumber] = useState<number | null>(null);
   const [form, setForm] = useState<FormState>({
@@ -141,10 +148,50 @@ export function QuestionEditPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
+  // Set by every edit; navigating away with it set asks for confirmation
+  const [dirty, setDirty] = useState(false);
+  // Lets the navigation after a successful save through without asking
+  const leavingAfterSave = useRef(false);
 
-  const previewQuestion = useMemo(() => ({
+  const blocker = useBlocker(useCallback<BlockerFunction>(
+    ({ currentLocation, nextLocation }) =>
+      dirty && !leavingAfterSave.current && currentLocation.pathname !== nextLocation.pathname,
+    [dirty],
+  ));
+
+  // The blocker object is new on every render; ask once per blocked navigation, not once per render
+  const blockerRef = useRef(blocker);
+  blockerRef.current = blocker;
+  useEffect(() => {
+    if (blocker.state !== 'blocked') {
+      return;
+    }
+    confirm({
+      title: 'Уйти без сохранения?',
+      message: 'Изменения в вопросе будут потеряны.',
+      confirmLabel: 'Уйти',
+      cancelLabel: 'Остаться',
+      danger: true,
+    }).then(ok => (ok ? blockerRef.current.proceed?.() : blockerRef.current.reset?.()));
+  }, [blocker.state, confirm]);
+
+  // Closing or reloading the tab: only the browser's own dialog is allowed here
+  useEffect(() => {
+    if (!dirty) {
+      return;
+    }
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [dirty]);
+
+  const showError = useCallback((message: string) => toast.error(message), [toast]);
+
+  const previewQuestion = useMemo<Question>(() => ({
     id: questionId ?? '',
-    number: String(rowNumber ?? 1),
     type: form.type,
     header: form.header || undefined,
     description: form.description || undefined,
@@ -154,7 +201,16 @@ export function QuestionEditPage() {
     author: form.authorName
       ? { name: form.authorName, photo: form.authorPhoto }
       : undefined,
-  }), [questionId, rowNumber, form]);
+    subQuestions: form.type === QuestionType.Blitz
+      ? form.subQuestions.map(sq => ({
+          type: sq.type,
+          description: sq.description || undefined,
+          image: sq.type === QuestionType.Image && sq.image ? sq.image : undefined,
+          video: sq.type === QuestionType.Video && sq.video ? sq.video : undefined,
+          answer: toAnswer(sq),
+        }))
+      : undefined,
+  }), [questionId, form]);
 
   useEffect(() => {
     if (!gameId) {
@@ -208,6 +264,7 @@ export function QuestionEditPage() {
 
   function setField<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm(prev => ({ ...prev, [key]: value }));
+    setDirty(true);
   }
 
   function setSubQuestion(index: number, field: keyof BlitzSubForm, value: string) {
@@ -215,6 +272,7 @@ export function QuestionEditPage() {
       const subs = prev.subQuestions.map((s, i) => i === index ? { ...s, [field]: value } : s) as [BlitzSubForm, BlitzSubForm, BlitzSubForm];
       return { ...prev, subQuestions: subs };
     });
+    setDirty(true);
   }
 
   async function handleSave() {
@@ -250,16 +308,25 @@ export function QuestionEditPage() {
       } else {
         await apiCreateQuestion(token, gameId, data);
       }
+      toast.success(isNew ? 'Вопрос добавлен' : 'Вопрос сохранён');
+      leavingAfterSave.current = true;
       navigate(`/games/${gameId}/questions`);
     } catch (e: any) {
-      setError(e.message);
+      toast.error(e.message);
     } finally {
       setSaving(false);
     }
   }
 
   if (loading) {
-    return <div className="page-content"><p className="page-placeholder">Загрузка...</p></div>;
+    return (
+      <div className="page-content" aria-busy="true">
+        <span className="skeleton skeleton-title" />
+        <div className="question-form-panel">
+          {[60, 90, 75, 40].map((w, i) => <span key={i} className="skeleton skeleton-line" style={{ width: `${w}%` }} />)}
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -267,23 +334,21 @@ export function QuestionEditPage() {
       <div className="questions-header">
         <h2 className="page-title">{isNew ? 'Новый вопрос' : 'Редактирование вопроса'} #{rowNumber}</h2>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button className="users-btn users-btn-save" onClick={() => setPreviewOpen(true)}>
+          <Button icon={Eye} size="md" onClick={() => setPreviewOpen(true)}>
             Предпросмотр
-          </button>
-          <button className="back-btn questions-back" onClick={() => navigate(`/games/${gameId}/questions`)}>
-            ← Назад
-          </button>
+          </Button>
+          <Button variant="ghost" size="md" icon={ArrowLeft} onClick={() => navigate(`/games/${gameId}/questions`)}>
+            Назад
+          </Button>
         </div>
       </div>
 
       {previewOpen && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.85)', overflow: 'auto' }}>
-          <SelectedQuestion
-            question={previewQuestion}
-            index={(rowNumber ?? 1) - 1}
-            onAnswer={() => setPreviewOpen(false)}
-          />
-        </div>
+        <QuestionPreview
+          question={previewQuestion}
+          index={(rowNumber ?? 1) - 1}
+          onClose={() => setPreviewOpen(false)}
+        />
       )}
 
       {error && <p className="users-error">{error}</p>}
@@ -310,16 +375,16 @@ export function QuestionEditPage() {
                   type="file"
                   accept="image/*"
                   className="users-input"
-                  onChange={e => readMedia(e, IMAGE_MAX_BYTES, 'Фото автора не должно превышать 5 МБ', v => setField('authorPhoto', v), setError)}
+                  onChange={e => readMedia(e, IMAGE_MAX_BYTES, 'Фото автора не должно превышать 5 МБ', v => setField('authorPhoto', v), showError)}
                 />
               </div>
             </div>
             {form.authorPhoto && (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, flexShrink: 0 }}>
                 <img src={form.authorPhoto} alt="Фото автора" style={{ width: 160, maxHeight: 160, objectFit: 'contain', borderRadius: 4 }} />
-                <button type="button" className="users-btn users-btn-cancel" onClick={() => setField('authorPhoto', '')}>
+                <Button variant="ghost" icon={Trash2} onClick={() => setField('authorPhoto', '')}>
                   Удалить фото
-                </button>
+                </Button>
               </div>
             )}
           </div>
@@ -329,11 +394,11 @@ export function QuestionEditPage() {
           </div>
           {form.type === QuestionType.Image && (
             <MediaField kind="image" label="Фото вопроса" value={form.image} tooLargeMessage="Фото вопроса не должно превышать 5 МБ"
-              onChange={v => setField('image', v)} onError={setError} />
+              onChange={v => setField('image', v)} onError={showError} />
           )}
           {form.type === QuestionType.Video && (
             <MediaField kind="video" label="Видео вопроса" value={form.video} tooLargeMessage="Видео не должно превышать 7 МБ"
-              onChange={v => setField('video', v)} onError={setError} />
+              onChange={v => setField('video', v)} onError={showError} />
           )}
           {form.type !== QuestionType.Blitz && (
             <div className="auth-field question-form-full">
@@ -378,11 +443,11 @@ export function QuestionEditPage() {
 
                   {sub.type === QuestionType.Image && (
                     <MediaField nested kind="image" label={`Фото подвопроса ${i + 1}`} value={sub.image} tooLargeMessage="Фото не должно превышать 5 МБ"
-                      onChange={v => setSubQuestion(i, 'image', v)} onError={setError} />
+                      onChange={v => setSubQuestion(i, 'image', v)} onError={showError} />
                   )}
                   {sub.type === QuestionType.Video && (
                     <MediaField nested kind="video" label={`Видео подвопроса ${i + 1}`} value={sub.video} tooLargeMessage="Видео не должно превышать 7 МБ"
-                      onChange={v => setSubQuestion(i, 'video', v)} onError={setError} />
+                      onChange={v => setSubQuestion(i, 'video', v)} onError={showError} />
                   )}
 
                   <div className="auth-field" style={{ marginTop: 8 }}>
@@ -398,11 +463,11 @@ export function QuestionEditPage() {
 
                   {sub.answerType === AnswerType.Image && (
                     <MediaField nested kind="image" label={`Фото ответа ${i + 1}`} value={sub.answerImage} tooLargeMessage="Фото ответа не должно превышать 5 МБ"
-                      onChange={v => setSubQuestion(i, 'answerImage', v)} onError={setError} />
+                      onChange={v => setSubQuestion(i, 'answerImage', v)} onError={showError} />
                   )}
                   {sub.answerType === AnswerType.Video && (
                     <MediaField nested kind="video" label={`Видео ответа ${i + 1}`} value={sub.answerVideo} tooLargeMessage="Видео ответа не должно превышать 7 МБ"
-                      onChange={v => setSubQuestion(i, 'answerVideo', v)} onError={setError} />
+                      onChange={v => setSubQuestion(i, 'answerVideo', v)} onError={showError} />
                   )}
                 </div>
               ))}
@@ -424,21 +489,22 @@ export function QuestionEditPage() {
             </div>
             {form.answerType === AnswerType.Image && (
               <MediaField kind="image" label="Фото ответа" value={form.answerImage} tooLargeMessage="Фото ответа не должно превышать 5 МБ"
-                onChange={v => setField('answerImage', v)} onError={setError} />
+                onChange={v => setField('answerImage', v)} onError={showError} />
             )}
             {form.answerType === AnswerType.Video && (
               <MediaField kind="video" label="Видео ответа" value={form.answerVideo} tooLargeMessage="Видео ответа не должно превышать 7 МБ"
-                onChange={v => setField('answerVideo', v)} onError={setError} />
+                onChange={v => setField('answerVideo', v)} onError={showError} />
             )}
           </>}
         </div>
         <div className="users-actions question-form-actions">
-          <button className="users-btn users-btn-save" onClick={handleSave} disabled={saving}>
+          <Button variant="primary" size="md" icon={Save} onClick={handleSave} disabled={saving}>
             {saving ? 'Сохранение...' : 'Сохранить'}
-          </button>
-          <button className="users-btn users-btn-cancel" onClick={() => navigate(`/games/${gameId}/questions`)}>
+          </Button>
+          <Button variant="ghost" size="md" icon={X} onClick={() => navigate(`/games/${gameId}/questions`)}>
             Отмена
-          </button>
+          </Button>
+          {dirty && <span className="unsaved-hint">Есть несохранённые изменения</span>}
         </div>
       </div>
     </div>

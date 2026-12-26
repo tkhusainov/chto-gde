@@ -5,5 +5,6 @@ export interface GameItem {
   pin: string;
   userId?: string;
   playCount?: number;
+  questionCount?: number;
   lastPlayedAt?: string;
 }

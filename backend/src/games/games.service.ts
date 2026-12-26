@@ -75,9 +75,15 @@ export class GamesService {
     @InjectModel(Question.name) private questionModel: Model<QuestionDocument>,
   ) {}
 
-  async findAll(requestingUserId: string, requestingUserRole: UserRole): Promise<GameDocument[]> {
+  async findAll(requestingUserId: string, requestingUserRole: UserRole): Promise<Record<string, any>[]> {
     const filter = requestingUserRole === UserRole.Admin ? {} : { userId: new Types.ObjectId(requestingUserId) };
-    return this.gameModel.find(filter).exec();
+    const games = await this.gameModel.find(filter).exec();
+    const counts: { _id: Types.ObjectId; count: number }[] = await this.questionModel.aggregate([
+      { $match: { gameId: { $in: games.map(g => g._id) } } },
+      { $group: { _id: '$gameId', count: { $sum: 1 } } },
+    ]);
+    const countByGame = new Map(counts.map(c => [c._id.toString(), c.count]));
+    return games.map(g => ({ ...g.toJSON(), questionCount: countByGame.get(g._id.toString()) ?? 0 }));
   }
 
   async findAccessible(id: string, requestingUserId: string, requestingUserRole: UserRole): Promise<GameDocument> {

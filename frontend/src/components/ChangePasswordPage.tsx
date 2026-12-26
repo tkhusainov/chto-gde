@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
 import { apiChangePassword, getToken } from '../api/auth';
+import { Lock } from 'react-feather';
+import { Button, useToast } from './ui';
+import { useDocumentTitle } from '../hooks';
 
 const MIN_PASSWORD_LENGTH = 6;
 
@@ -8,13 +11,13 @@ export function ChangePasswordPage() {
   const [newPassword, setNewPassword] = useState('');
   const [repeatPassword, setRepeatPassword] = useState('');
   const [error, setError] = useState('');
-  const [done, setDone] = useState(false);
   const [saving, setSaving] = useState(false);
+  const toast = useToast();
+  useDocumentTitle('Смена пароля');
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
-    setDone(false);
     if (newPassword.length < MIN_PASSWORD_LENGTH) {
       setError(`Пароль должен быть не короче ${MIN_PASSWORD_LENGTH} символов`);
       return;
@@ -26,7 +29,7 @@ export function ChangePasswordPage() {
     setSaving(true);
     try {
       await apiChangePassword(getToken(), currentPassword, newPassword);
-      setDone(true);
+      toast.success('Пароль изменён');
       setCurrentPassword('');
       setNewPassword('');
       setRepeatPassword('');
@@ -73,10 +76,9 @@ export function ChangePasswordPage() {
           />
         </div>
         {error && <p className="auth-error">{error}</p>}
-        {done && <p className="password-success">Пароль изменён</p>}
-        <button type="submit" className="users-btn users-btn-save password-submit" disabled={saving}>
+        <Button type="submit" variant="primary" size="md" icon={Lock} className="password-submit" disabled={saving}>
           {saving ? 'Сохранение...' : 'Сменить пароль'}
-        </button>
+        </Button>
       </form>
     </div>
   );

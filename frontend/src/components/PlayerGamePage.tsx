@@ -45,6 +45,8 @@ export function PlayerGamePage() {
       error={error}
       storageKey={gameId ? `game-progress:player:${gameId}` : undefined}
       onGameEnd={handleGameEnd}
+      exitPath="/"
+      exitLabel="На главную"
     />
   );
 }

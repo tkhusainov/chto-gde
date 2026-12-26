@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { Mail, Pause, RotateCcw } from "react-feather";
 import { Question } from "../types";
 import { Wheel } from "./Wheel";
 import { SelectedQuestion } from "./SelectedQuestion";
 import { uniq, without, xor } from "lodash";
-import { useGameProgress } from "../hooks";
+import { useGameProgress, useHotkeys } from "../hooks";
+import { GameProgress } from "../hooks/useGameProgress";
+import { Button } from "./ui";
 
 const SPIN_DURATION = process.env.REACT_APP_DEV_MODE === 'true' ? 25 : 25000;
 
@@ -11,24 +14,28 @@ type Props = {
     questions: Question[];
     // Where to keep progress so a page reload doesn't reset the game; omit to disable
     storageKey?: string;
+    // Hotkeys are off while a banner (start, pause, result) covers the game
+    hotkeysEnabled?: boolean;
     onWin: () => void;
     onLose: () => void;
     onPause: () => void;
 };
 
-export const Game: React.FC<Props> = ({questions, storageKey, onWin, onLose, onPause}) => {
+export type GameHandle = {
+    canUndo: boolean;
+    undo: () => void;
+};
+
+export const Game = forwardRef<GameHandle, Props>(({questions, storageKey, hotkeysEnabled = true, onWin, onLose, onPause}, ref) => {
 
     const pointsToResult = Math.ceil(questions.length / 2);
 
     const [progress, setProgress, clearProgress] = useGameProgress(storageKey, questions.length);
     const {answeredIndexes, failedIndexes, selectedQuestionIndex, completedQuestions} = progress;
 
-    const setAnsweredIndexes = useCallback((update: (prev: number[]) => number[]) => {
-        setProgress((p) => ({...p, answeredIndexes: update(p.answeredIndexes)}));
-    }, [setProgress]);
-    const setFailedIndexes = useCallback((update: (prev: number[]) => number[]) => {
-        setProgress((p) => ({...p, failedIndexes: update(p.failedIndexes)}));
-    }, [setProgress]);
+    // Snapshots taken before each answer, so a misclick on "Правильно"/"Ошибка" can be taken back
+    const [history, setHistory] = useState<GameProgress[]>([]);
+
     const setSelectedQuestionIndex = useCallback((update: number | ((prev: number) => number)) => {
         setProgress((p) => ({
             ...p,
@@ -39,28 +46,38 @@ export const Game: React.FC<Props> = ({questions, storageKey, onWin, onLose, onP
     const [activeQuestion, setActiveQuestion] = useState<Question>();
 
     const openQuestion = useCallback(() => {
-        setActiveQuestion(questions[selectedQuestionIndex]);
+        if (selectedQuestionIndex >= 0) {
+            setActiveQuestion(questions[selectedQuestionIndex]);
+        }
     }, [questions, selectedQuestionIndex]);
 
-    const handleKeyUp = useCallback(({code}: {code: string}) => {
-        if (code === 'ArrowUp') {
-            setSelectedQuestionIndex((prev) => prev + 1);
-        } else if (code === 'ArrowDown') {
-            setSelectedQuestionIndex((prev) => prev - 1);
-        }
-    }, [setSelectedQuestionIndex]);
+    const moveSelection = useCallback((delta: number) => {
+        setSelectedQuestionIndex((prev) => Math.min(questions.length - 1, Math.max(0, prev + delta)));
+    }, [setSelectedQuestionIndex, questions.length]);
 
     const handleAnswer = useCallback((index: number, success: boolean) => {
-        if (success) {
-            setAnsweredIndexes((prev) => xor(prev, [index]));
-            setFailedIndexes((prev) => without(prev, index));
-        } else {
-            setFailedIndexes((prev) => xor(prev, [index]));
-            setAnsweredIndexes((prev) => without(prev, index));
-        }
+        setHistory((h) => [...h, progress]);
+        setProgress((p) => ({
+            ...p,
+            answeredIndexes: success ? xor(p.answeredIndexes, [index]) : without(p.answeredIndexes, index),
+            failedIndexes: success ? without(p.failedIndexes, index) : xor(p.failedIndexes, [index]),
+            selectedQuestionIndex: -1,
+        }));
         setActiveQuestion(undefined);
-        setSelectedQuestionIndex(-1);
-    }, [setAnsweredIndexes, setFailedIndexes, setSelectedQuestionIndex]);
+    }, [progress, setProgress]);
+
+    const undo = useCallback(() => {
+        const previous = history[history.length - 1];
+        if (!previous) {
+            return;
+        }
+        setHistory((h) => h.slice(0, -1));
+        // The question comes back as selected, so the host can open it again
+        setProgress(previous);
+        setActiveQuestion(undefined);
+    }, [history, setProgress]);
+
+    useImperativeHandle(ref, () => ({ canUndo: history.length > 0, undo }), [history.length, undo]);
 
     useEffect(() => {
         if (selectedQuestionIndex >= 0) {
@@ -69,23 +86,34 @@ export const Game: React.FC<Props> = ({questions, storageKey, onWin, onLose, onP
         }
     }, [selectedQuestionIndex, setProgress]);
 
+    // Report the result once per crossing of the threshold, not again after an undo re-renders
+    const reported = useRef(false);
     useEffect(() => {
+        const finished = answeredIndexes.length >= pointsToResult || failedIndexes.length >= pointsToResult;
+        if (!finished) {
+            reported.current = false;
+            return;
+        }
+        if (reported.current) {
+            return;
+        }
+        reported.current = true;
+        clearProgress();
         if (answeredIndexes.length >= pointsToResult) {
-            clearProgress();
             onWin();
-        } 
-        if (failedIndexes.length >= pointsToResult) {
-            clearProgress();
+        } else {
             onLose();
         }
     }, [answeredIndexes, failedIndexes, pointsToResult, onLose, onWin, clearProgress]);
 
-    useEffect(() => {
-        window.addEventListener('keyup', handleKeyUp);
-        return () => window.removeEventListener('keyup', handleKeyUp);
-    }, [handleKeyUp]);
+    useHotkeys({
+        ArrowUp: () => moveSelection(1),
+        ArrowDown: () => moveSelection(-1),
+        Enter: !activeQuestion && selectedQuestionIndex >= 0 && openQuestion,
+        KeyU: history.length > 0 && undo,
+        KeyP: onPause,
+    }, { enabled: hotkeysEnabled && !activeQuestion });
 
-    
     return (
         <div>
             <div className="scoreboard">
@@ -98,14 +126,18 @@ export const Game: React.FC<Props> = ({questions, storageKey, onWin, onLose, onP
             <div className="wheel-wrapper">
                 {selectedQuestionIndex >= 0 &&
                 <div className="flex-center">
-                    {`Вопрос #${selectedQuestionIndex}`}
-                    <button className="answer-btn" onClick={openQuestion}>Открыть конверт</button>
+                    {`Вопрос #${selectedQuestionIndex + 1}`}
+                    <Button variant="game" icon={Mail} onClick={openQuestion}>
+                        Открыть конверт
+                        <kbd>Enter</kbd>
+                    </Button>
                 </div>}
-                <Wheel 
-                    answeredQuestions={completedQuestions} 
-                    questionLength={questions.length} 
-                    spinDuration={SPIN_DURATION} 
-                    onSpinEnded={setSelectedQuestionIndex} 
+                <Wheel
+                    answeredQuestions={completedQuestions}
+                    questionLength={questions.length}
+                    spinDuration={SPIN_DURATION}
+                    hotkeysEnabled={hotkeysEnabled && !activeQuestion}
+                    onSpinEnded={setSelectedQuestionIndex}
                 />
             </div>
 
@@ -114,8 +146,16 @@ export const Game: React.FC<Props> = ({questions, storageKey, onWin, onLose, onP
             }
 
             <div className="buttons-in-game">
-                <button className="answer-btn" onClick={onPause}>{'Пауза'}</button>
+                {history.length > 0 &&
+                    <Button variant="game" icon={RotateCcw} onClick={undo} title="Отменить последний ответ">
+                        Отменить
+                        <kbd>U</kbd>
+                    </Button>}
+                <Button variant="game" icon={Pause} onClick={onPause}>
+                    Пауза
+                    <kbd>P</kbd>
+                </Button>
             </div>
         </div>
     )
-} 
+});

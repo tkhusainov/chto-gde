@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { apiLogin, saveSession } from '../../api/auth';
 import { AuthUser } from '../../types';
+import { LogIn } from 'react-feather';
+import { Button } from '../ui';
+import { useDocumentTitle } from '../../hooks';
 
 interface Props {
   onLogin: (user: AuthUser) => void;
@@ -12,6 +15,7 @@ export function LoginForm({ onLogin, onGoRegister }: Props) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  useDocumentTitle('Вход');
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -52,9 +56,9 @@ export function LoginForm({ onLogin, onGoRegister }: Props) {
           />
         </div>
         {error && <p className="auth-error">{error}</p>}
-        <button type="submit" className="answer-btn start-btn" disabled={loading}>
+        <Button type="submit" variant="game-start" icon={LogIn} disabled={loading}>
           {loading ? 'Вход...' : 'Войти'}
-        </button>
+        </Button>
       </form>
       <p className="auth-hint">
         Забыли пароль? Попросите администратора сбросить его — он выдаст вам новый.

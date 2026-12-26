@@ -1,25 +1,43 @@
-import { ChangeEvent, useEffect, useRef, useState } from 'react';
+import { ChangeEvent, DragEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Edit2, Eye, FileText, Menu, Play, Plus, Trash2, Upload } from 'react-feather';
 import { getToken } from '../api/auth';
 import { apiGetQuestions, apiDeleteQuestion, apiReorderQuestions } from '../api/questions';
 import { apiGetGame, apiImportQuestions, readGameFile } from '../api/games';
 import { Question } from '../types';
-import { QUESTION_TYPE_LABELS } from '../enums';
+import { QUESTION_TYPE_LABELS, QuestionType } from '../enums';
+import { QuestionPreview } from './QuestionPreview';
+import { Button, EmptyState, TableSkeleton, useConfirm, useToast } from './ui';
+import { useDocumentTitle } from '../hooks';
+
+const ALL_TYPES = '';
+
+function questionTitle(q: Question): string {
+  return q.header || q.description || QUESTION_TYPE_LABELS[q.type] || 'Вопрос';
+}
 
 export function QuestionsPage() {
   const { id: gameId } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const confirm = useConfirm();
+  const toast = useToast();
   const token = getToken();
 
   const [gameName, setGameName] = useState<string>('');
   const [questions, setQuestions] = useState<Question[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [typeFilter, setTypeFilter] = useState<string>(ALL_TYPES);
 
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [reordering, setReordering] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [dropIndex, setDropIndex] = useState<number | null>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
+
+  useDocumentTitle(gameName ? `Вопросы — ${gameName}` : 'Вопросы');
 
   useEffect(() => {
     if (!gameId) {
@@ -30,46 +48,85 @@ export function QuestionsPage() {
         setGameName(game.name);
         setQuestions(qs);
       })
-      .catch(e => setError(e.message))
+      .catch(e => setLoadError(e.message))
       .finally(() => setLoading(false));
   }, [gameId, token]);
 
-  async function handleDelete(id: string) {
-    if (!window.confirm('Удалить вопрос?')) {
+  // Keep each question's position in the full list: numbering and reordering use it
+  const rows = useMemo(
+    () => questions.map((q, index) => ({ q, index })).filter(({ q }) => !typeFilter || q.type === typeFilter),
+    [questions, typeFilter],
+  );
+  const filtered = typeFilter !== ALL_TYPES;
+  const canReorder = !filtered && !reordering && questions.length > 1;
+
+  async function handleDelete(q: Question, index: number) {
+    const ok = await confirm({
+      title: 'Удалить вопрос?',
+      message: <>Вопрос №{index + 1} «{questionTitle(q)}» будет удалён без возможности восстановления.</>,
+      confirmLabel: 'Удалить',
+      danger: true,
+    });
+    if (!ok) {
       return;
     }
-    setDeletingId(id);
+    setDeletingId(q.id);
     try {
-      await apiDeleteQuestion(token, id);
-      setQuestions(prev => prev.filter(q => q.id !== id));
+      await apiDeleteQuestion(token, q.id);
+      setQuestions(prev => prev.filter(x => x.id !== q.id));
+      toast.success('Вопрос удалён');
     } catch (e: any) {
-      setError(e.message);
+      toast.error(e.message);
     } finally {
       setDeletingId(null);
     }
   }
 
-  async function move(index: number, delta: -1 | 1) {
-    if (!gameId) {
-      return;
-    }
-    const target = index + delta;
-    if (target < 0 || target >= questions.length) {
+  async function moveTo(from: number, to: number) {
+    if (!gameId || from === to || to < 0 || to >= questions.length) {
       return;
     }
     const previous = questions;
     const next = [...questions];
-    [next[index], next[target]] = [next[target], next[index]];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
     setQuestions(next);
     setReordering(true);
     try {
       setQuestions(await apiReorderQuestions(token, gameId, next.map(q => q.id)));
     } catch (e: any) {
       setQuestions(previous);
-      setError(e.message);
+      toast.error(e.message);
     } finally {
       setReordering(false);
     }
+  }
+
+  function onDragStart(e: DragEvent<HTMLTableRowElement>, index: number) {
+    setDragIndex(index);
+    e.dataTransfer.effectAllowed = 'move';
+  }
+
+  function onDragOver(e: DragEvent<HTMLTableRowElement>, index: number) {
+    if (dragIndex === null) {
+      return;
+    }
+    e.preventDefault();
+    setDropIndex(index);
+  }
+
+  function onDrop(e: DragEvent<HTMLTableRowElement>, index: number) {
+    e.preventDefault();
+    if (dragIndex !== null) {
+      moveTo(dragIndex, index);
+    }
+    setDragIndex(null);
+    setDropIndex(null);
+  }
+
+  function onDragEnd() {
+    setDragIndex(null);
+    setDropIndex(null);
   }
 
   async function importQuestions(e: ChangeEvent<HTMLInputElement>) {
@@ -79,56 +136,86 @@ export function QuestionsPage() {
       return;
     }
     setImporting(true);
-    setError(null);
     try {
-      await apiImportQuestions(token, gameId, await readGameFile(file));
+      const { imported } = await apiImportQuestions(token, gameId, await readGameFile(file));
       setQuestions(await apiGetQuestions(token, gameId));
+      toast.success(`Импортировано вопросов: ${imported}`);
     } catch (e: any) {
-      setError(e.message);
+      toast.error(e.message);
     } finally {
       setImporting(false);
     }
   }
 
+  const addQuestion = () => navigate(`/games/${gameId}/questions/new`);
+
   return (
     <div className="page-content">
       <div className="questions-header">
         <h2 className="page-title">Вопросы{gameName ? ` — ${gameName}` : ''}</h2>
-        <button className="back-btn questions-back" onClick={() => navigate('/games')}>← Назад</button>
+        <div className="questions-header-actions">
+          <Button
+            variant="accent"
+            size="md"
+            icon={Play}
+            onClick={() => navigate(`/games/${gameId}`)}
+            disabled={questions.length === 0}
+          >
+            Запустить игру
+          </Button>
+          <Button variant="ghost" size="md" icon={ArrowLeft} onClick={() => navigate('/games')}>Назад</Button>
+        </div>
       </div>
 
-      {error && <p className="users-error">{error}</p>}
+      <div className="table-toolbar">
+        <Button variant="primary" icon={Plus} onClick={addQuestion}>Добавить вопрос</Button>
+        <Button
+          icon={Upload}
+          onClick={() => importInputRef.current?.click()}
+          disabled={importing}
+          title="Добавить вопросы из файла экспорта игры"
+        >
+          {importing ? 'Импорт...' : 'Импорт вопросов'}
+        </Button>
+        <input
+          ref={importInputRef}
+          type="file"
+          accept=".json,application/json"
+          style={{ display: 'none' }}
+          onChange={importQuestions}
+        />
+        {questions.length > 0 && (
+          <select
+            className="users-select table-toolbar-end"
+            value={typeFilter}
+            onChange={e => setTypeFilter(e.target.value)}
+            aria-label="Фильтр по типу"
+          >
+            <option value={ALL_TYPES}>Все типы</option>
+            {Object.values(QuestionType).map(t => (
+              <option key={t} value={t}>{QUESTION_TYPE_LABELS[t]}</option>
+            ))}
+          </select>
+        )}
+      </div>
 
-      <button
-        className="users-btn users-btn-save questions-add-btn"
-        onClick={() => navigate(`/games/${gameId}/questions/new`)}
-      >
-        + Добавить вопрос
-      </button>
-      <button
-        className="users-btn users-btn-edit questions-add-btn questions-import-btn"
-        onClick={() => importInputRef.current?.click()}
-        disabled={importing}
-        title="Добавить вопросы из файла экспорта игры"
-      >
-        {importing ? 'Импорт...' : 'Импорт вопросов'}
-      </button>
-      <input
-        ref={importInputRef}
-        type="file"
-        accept=".json,application/json"
-        style={{ display: 'none' }}
-        onChange={importQuestions}
-      />
+      {filtered && <p className="table-hint">Чтобы менять порядок вопросов, сбросьте фильтр.</p>}
 
-      {loading ? (
-        <p className="page-placeholder">Загрузка...</p>
+      {loadError ? (
+        <p className="users-error">{loadError}</p>
+      ) : !loading && questions.length === 0 ? (
+        <EmptyState
+          icon={FileText}
+          title="В игре пока нет вопросов"
+          text="Добавьте вопрос вручную или импортируйте вопросы из файла экспорта другой игры."
+          action={<Button variant="primary" size="md" icon={Plus} onClick={addQuestion}>Добавить первый вопрос</Button>}
+        />
       ) : (
-        <table className="users-table">
+        <table className="users-table responsive-table questions-table">
           <thead>
             <tr>
+              <th aria-label="Порядок" />
               <th>№</th>
-              <th>Порядок</th>
               <th>Тип</th>
               <th>Автор</th>
               <th>Заголовок</th>
@@ -136,58 +223,71 @@ export function QuestionsPage() {
               <th>Действия</th>
             </tr>
           </thead>
-          <tbody>
-            {questions.map((q, idx) => (
-              <tr key={q.id}>
-                <td>{idx + 1}</td>
-                <td className="users-actions">
-                  <button
-                    className="users-btn users-btn-edit"
-                    onClick={() => move(idx, -1)}
-                    disabled={reordering || idx === 0}
-                    title="Выше"
-                  >
-                    ↑
-                  </button>
-                  <button
-                    className="users-btn users-btn-edit"
-                    onClick={() => move(idx, 1)}
-                    disabled={reordering || idx === questions.length - 1}
-                    title="Ниже"
-                  >
-                    ↓
-                  </button>
-                </td>
-                <td>{QUESTION_TYPE_LABELS[q.type] ?? q.type}</td>
-                <td className="question-cell-truncate">{q.author?.name ?? '—'}</td>
-                <td>{q.header ?? '—'}</td>
-                <td className="question-cell-truncate">{q.description ?? '—'}</td>
-                <td className="users-actions">
-                  <button
-                    className="users-btn users-btn-edit"
-                    onClick={() => navigate(`/games/${gameId}/questions/${q.id}`)}
-                  >
-                    Изменить
-                  </button>
-                  <button
-                    className="users-btn users-btn-delete"
-                    onClick={() => handleDelete(q.id)}
-                    disabled={deletingId === q.id}
-                  >
-                    Удалить
-                  </button>
-                </td>
-              </tr>
-            ))}
-            {questions.length === 0 && (
-              <tr>
-                <td colSpan={7} style={{ textAlign: 'center', color: 'rgba(255,255,255,0.4)' }}>
-                  Вопросы не найдены
-                </td>
-              </tr>
-            )}
-          </tbody>
+          {loading ? <TableSkeleton columns={7} /> : (
+            <tbody>
+              {rows.map(({ q, index }) => (
+                <tr
+                  key={q.id}
+                  draggable={canReorder}
+                  onDragStart={e => onDragStart(e, index)}
+                  onDragOver={e => onDragOver(e, index)}
+                  onDrop={e => onDrop(e, index)}
+                  onDragEnd={onDragEnd}
+                  className={[
+                    dragIndex === index ? 'row-dragging' : '',
+                    dropIndex === index && dragIndex !== null && dragIndex !== index
+                      ? (dragIndex < index ? 'row-drop-below' : 'row-drop-above')
+                      : '',
+                  ].join(' ')}
+                >
+                  <td className="drag-cell">
+                    <button
+                      className="drag-handle"
+                      disabled={!canReorder}
+                      title={canReorder ? 'Перетащите, чтобы поменять порядок (или ↑/↓)' : undefined}
+                      aria-label={`Переместить вопрос ${index + 1}: стрелки вверх и вниз`}
+                      onKeyDown={e => {
+                        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                          e.preventDefault();
+                          moveTo(index, index + (e.key === 'ArrowUp' ? -1 : 1));
+                        }
+                      }}
+                    >
+                      <Menu size={16} />
+                    </button>
+                  </td>
+                  <td data-label="№">{index + 1}</td>
+                  <td data-label="Тип">{QUESTION_TYPE_LABELS[q.type] ?? q.type}</td>
+                  <td data-label="Автор" className="question-cell-truncate">{q.author?.name ?? '—'}</td>
+                  <td data-label="Заголовок">{q.header ?? '—'}</td>
+                  <td data-label="Вопрос" className="question-cell-truncate">{q.description ?? '—'}</td>
+                  <td className="users-actions">
+                    <Button icon={Eye} onClick={() => setPreviewIndex(index)} title="Предпросмотр" aria-label="Предпросмотр" />
+                    <Button icon={Edit2} onClick={() => navigate(`/games/${gameId}/questions/${q.id}`)}>
+                      Изменить
+                    </Button>
+                    <Button variant="danger" icon={Trash2} onClick={() => handleDelete(q, index)} disabled={deletingId === q.id}>
+                      Удалить
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+              {rows.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="table-empty">Вопросов этого типа нет</td>
+                </tr>
+              )}
+            </tbody>
+          )}
         </table>
+      )}
+
+      {previewIndex !== null && questions[previewIndex] && (
+        <QuestionPreview
+          question={questions[previewIndex]}
+          index={previewIndex}
+          onClose={() => setPreviewIndex(null)}
+        />
       )}
     </div>
   );
