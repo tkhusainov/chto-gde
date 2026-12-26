@@ -21,4 +21,8 @@ describe('translateServerError', () => {
     expect(translateServerError({ code: 'SOMETHING_NEW' })).toBeUndefined();
     expect(translateServerError({})).toBeUndefined();
   });
+
+  it('returns undefined for a body that is not an object', () => {
+    expect(translateServerError(null)).toBeUndefined();
+  });
 });

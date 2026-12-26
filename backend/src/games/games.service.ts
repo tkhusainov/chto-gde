@@ -30,7 +30,8 @@ function isDuplicateKeyError(e: any): boolean {
   return e?.code === 11000;
 }
 
-function parseExportFile(data: any): { name: string; questions: Record<string, any>[] } {
+// Exported for tests
+export function parseExportFile(data: any): { name: string; questions: Record<string, any>[] } {
   if (data?.format !== EXPORT_FORMAT) {
     throw new AppException(HttpStatus.BAD_REQUEST, 'NOT_EXPORT_FILE');
   }
