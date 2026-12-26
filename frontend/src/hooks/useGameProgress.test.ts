@@ -9,12 +9,12 @@ describe('useGameProgress', () => {
   beforeEach(() => sessionStorage.clear());
 
   it('saves the progress and restores it after a reload', () => {
-    const first = renderHook(() => useGameProgress(KEY, 5));
-    act(() => first.result.current[1](SAVED));
-    first.unmount();
+    const { result: before, unmount } = renderHook(() => useGameProgress(KEY, 5));
+    act(() => before.current[1](SAVED));
+    unmount();
 
-    const second = renderHook(() => useGameProgress(KEY, 5));
-    expect(second.result.current[0]).toEqual(SAVED);
+    const { result: after } = renderHook(() => useGameProgress(KEY, 5));
+    expect(after.current[0]).toEqual(SAVED);
   });
 
   it('starts over when the number of questions changed', () => {

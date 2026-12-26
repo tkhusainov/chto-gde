@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { Game } from './Game';
 import { Question } from '../types';
 import { QuestionType } from '../enums';
@@ -36,9 +36,9 @@ function setup() {
 const wheel = () => screen.getByTestId('wheel');
 const played = () => wheel().dataset.played;
 const selected = () => Number(wheel().dataset.selected);
-const experts = () => document.querySelector('.score-board-item.expert')?.textContent;
-const viewers = () => document.querySelector('.score-board-item.viewer')?.textContent;
-const press = (code: string) => act(() => { fireEvent.keyDown(window, { code }); });
+const experts = () => screen.getByTestId('score-experts').textContent;
+const viewers = () => screen.getByTestId('score-viewers').textContent;
+const press = (code: string) => fireEvent.keyDown(window, { code });
 const openEnvelope = () => fireEvent.click(screen.getByRole('button', { name: /Открыть конверт/ }));
 
 function play(n: number, answer: 'correct' | 'wrong') {

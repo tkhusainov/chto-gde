@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { HotkeyMap, useHotkeys } from './useHotkeys';
 
 function Layer({ map, priority, exclusive, enabled }: { map: HotkeyMap; priority?: number; exclusive?: boolean; enabled?: boolean }) {
@@ -52,8 +52,7 @@ describe('useHotkeys', () => {
       <Layer map={{ KeyA: handler }} />
       <input data-testid="field" />
     </>);
-    const input = document.querySelector('input')!;
-    fireEvent.keyDown(input, { code: 'KeyA' });
+    fireEvent.keyDown(screen.getByTestId('field'), { code: 'KeyA' });
     press('KeyA', { repeat: true });
     press('KeyA', { metaKey: true });
 

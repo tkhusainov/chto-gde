@@ -135,8 +135,8 @@ export const Game = forwardRef<GameHandle, Props>(({questions, storageKey, hotke
             <div className="scoreboard">
                 <div>{t('game.experts')}</div>
                 <div>{t('game.viewers')}</div>
-                <div className="score-board-item expert">{answeredIndexes.length}</div>
-                <div className="score-board-item viewer">{failedIndexes.length}</div>
+                <div className="score-board-item expert" data-testid="score-experts">{answeredIndexes.length}</div>
+                <div className="score-board-item viewer" data-testid="score-viewers">{failedIndexes.length}</div>
             </div>
 
             <div className="wheel-wrapper">

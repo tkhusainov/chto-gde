@@ -20,14 +20,14 @@ describe('Timer', () => {
 
   it('turns urgent in the last ten seconds and can be reset', () => {
     const { onReset } = renderTimer(10, true);
-    expect(document.querySelector('.timer-display')).toHaveClass('timer-urgent');
+    expect(screen.getByText('10 сек')).toHaveClass('timer-urgent');
     fireEvent.click(screen.getByRole('button', { name: /Сбросить/ }));
     expect(onReset).toHaveBeenCalled();
   });
 
   it('cannot be started once the time is up', () => {
     renderTimer(0, false);
-    expect(document.querySelector('.timer-display')).toHaveClass('timer-expired');
+    expect(screen.getByText('0 сек')).toHaveClass('timer-expired');
     expect(screen.getAllByRole('button')[0]).toBeDisabled();
   });
 });

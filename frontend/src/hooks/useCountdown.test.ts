@@ -7,7 +7,9 @@ describe('useCountdown', () => {
 
   const tick = (seconds: number) => {
     for (let i = 0; i < seconds; i++) {
-      act(() => { jest.advanceTimersByTime(1000); });
+      act(() => {
+        jest.advanceTimersByTime(1000);
+      });
     }
   };
 
