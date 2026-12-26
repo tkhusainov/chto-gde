@@ -636,6 +636,19 @@ body {
   font-weight: 600;
 }
 
+/* The games table has more columns than the others; the name column gets room so names don't wrap */
+.games-table {
+  max-width: 1100px;
+}
+
+.games-table th.games-name-col {
+  min-width: 260px;
+}
+
+.users-table th.users-name-col {
+  min-width: 220px;
+}
+
 .users-table tbody tr:hover {
   background-color: rgba(255, 255, 255, 0.04);
 }

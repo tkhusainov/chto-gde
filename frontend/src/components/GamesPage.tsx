@@ -217,10 +217,10 @@ export function GamesPage() {
           action={<Button variant="primary" size="md" icon={Plus} onClick={() => createInputRef.current?.focus()}>{t('games.empty.action')}</Button>}
         />
       ) : (
-        <table className="users-table responsive-table">
+        <table className="users-table responsive-table games-table">
           <thead>
             <tr>
-              <th>{t('games.columns.name')}</th>
+              <th className="games-name-col">{t('games.columns.name')}</th>
               {isAdmin && <th>{t('games.columns.owner')}</th>}
               <th>{t('games.columns.questions')}</th>
               <th>{t('games.columns.code')}</th>

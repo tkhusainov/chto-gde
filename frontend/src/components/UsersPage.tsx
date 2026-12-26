@@ -143,7 +143,7 @@ export function UsersPage() {
         <table className="users-table responsive-table">
           <thead>
             <tr>
-              <th>{t('users.columns.name')}</th>
+              <th className="users-name-col">{t('users.columns.name')}</th>
               <th>{t('users.columns.email')}</th>
               <th>{t('users.columns.role')}</th>
               <th>{t('common.actions')}</th>
