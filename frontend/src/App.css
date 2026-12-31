@@ -1111,7 +1111,8 @@ button > svg {
 }
 
 .btn-game-start:hover:not(:disabled) {
-  background-color: rgba(255, 255, 0, 0.12);
+  /* Solid like the other game buttons: the same yellow tint over black, without the picture showing through */
+  background-color: #1f1f00;
 }
 
 /* Hotkey hint inside a button */
