@@ -1,6 +1,6 @@
 {
   "name": "chto-gde-backend",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "NestJS backend for Что? Где? Когда?",
   "author": "",
   "private": true,
