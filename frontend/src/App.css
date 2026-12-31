@@ -489,10 +489,51 @@ body {
   justify-content: center;
 }
 
-.play-code-input {
-  font-size: 28px;
-  letter-spacing: 8px;
+.play-card {
+  /* A soft glow under the card, so it stands off the background */
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 0, 0.04) inset;
+}
+
+.play-code-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.play-code-row .auth-field label {
   text-align: center;
+}
+
+/* The digits are what the player reads and types, so they are big, bold and evenly spaced */
+.auth-field input.play-code-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 0 12px 0.3em; /* the left padding balances the letter spacing after the last digit */
+  font-size: 32px;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.3em;
+  text-align: center;
+  color: yellow;
+  caret-color: yellow;
+  background-color: rgba(0, 0, 0, 0.35);
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.auth-field input.play-code-input::placeholder {
+  color: rgba(255, 255, 255, 0.18);
+}
+
+.auth-field input.play-code-input:focus {
+  border-color: yellow;
+  box-shadow: 0 0 0 4px rgba(255, 255, 0, 0.15);
+}
+
+.play-submit.btn-game-start {
+  width: 100%;
+  margin: 8px 0 0;
 }
 
 .play-success {
@@ -2276,6 +2317,10 @@ button > svg {
 
   .auth-card {
     padding: 28px 20px;
+  }
+
+  .auth-field input.play-code-input {
+    font-size: 26px;
   }
 
   /* Music pause, blitz numbers, errors */
