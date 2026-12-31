@@ -14,6 +14,8 @@ type Props = {
 export function MusicButton({ src, autoPlay = false, label }: Props) {
   const { t } = useTranslation();
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const userToggledRef = useRef(false);
   const [playing, setPlaying] = useState(false);
   const [muted] = useMuted();
 
@@ -26,11 +28,31 @@ export function MusicButton({ src, autoPlay = false, label }: Props) {
     audio.addEventListener('play', onPlay);
     audio.addEventListener('pause', onStop);
     audio.addEventListener('ended', onStop);
+    const gestureEvents = ['pointerdown', 'keydown'] as const;
+    const startOnGesture = (e: Event) => {
+      // A press on the music button itself is left to its click: playing here would stop it there
+      if (buttonRef.current && e.target instanceof Node && buttonRef.current.contains(e.target)) {
+        return;
+      }
+      removeGestureListeners();
+      // The music button handles its own click first; don't play over its choice
+      if (!userToggledRef.current && audio.paused) {
+        audio.play().catch(() => {});
+      }
+    };
+    const removeGestureListeners = () => {
+      gestureEvents.forEach(e => document.removeEventListener(e, startOnGesture));
+    };
+    userToggledRef.current = false;
     if (autoPlay) {
-      // The browser may refuse autoplay before the first click; the button still works then
-      audio.play().catch(() => {});
+      // A page opened straight from a link has had no click yet, so the browser refuses autoplay.
+      // Then the music starts on the first click, tap or key press anywhere on the page.
+      audio.play().catch(() => {
+        gestureEvents.forEach(e => document.addEventListener(e, startOnGesture));
+      });
     }
     return () => {
+      removeGestureListeners();
       audio.pause();
       audio.removeEventListener('play', onPlay);
       audio.removeEventListener('pause', onStop);
@@ -50,6 +72,7 @@ export function MusicButton({ src, autoPlay = false, label }: Props) {
     if (!audio) {
       return;
     }
+    userToggledRef.current = true;
     if (audio.paused) {
       audio.play().catch(() => {});
     } else {
@@ -58,7 +81,7 @@ export function MusicButton({ src, autoPlay = false, label }: Props) {
   };
 
   return (
-    <Button variant="game" icon={playing ? VolumeX : Music} onClick={toggle} aria-pressed={playing}>
+    <Button ref={buttonRef} variant="game" icon={playing ? VolumeX : Music} onClick={toggle} aria-pressed={playing}>
       {playing ? t('game.musicOff') : label ?? t('game.music')}
     </Button>
   );

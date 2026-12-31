@@ -151,7 +151,7 @@ export function GameStage({ gameName, questions, loading, error, storageKey, onG
         <div className='banner start-banner flex-center'>
           <div className="flex-center flex-column">
             {gameName && <h2>{gameName}</h2>}
-            {/* On by default; a page opened directly (not from the app) may get it blocked until the first click */}
+            {/* On by default; a page opened straight from a link starts it on the first click or key press */}
             <MusicButton src="/meeting.mp3" autoPlay />
             <div>
               {fullscreen.supported && !fullscreen.isFullscreen &&
